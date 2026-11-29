@@ -26,7 +26,7 @@ Eine quelloffene Audio-Box mit NFC-Figuren für kleine Kinder, gebaut mit ESP32,
 | PN532 NFC | SCK | GPIO 18 |
 | PN532 NFC | MISO | GPIO 19 |
 | PN532 NFC | MOSI | GPIO 23 |
-| PN532 NFC | VCC | 3V3 |
+| PN532 NFC | VCC | 5V (oder VIN) |
 | PN532 NFC | GND | GND |
 | WS2812B Ring | DI (Data In) | GPIO 21 (über 330–470 Ω, optional via 74AHCT125) |
 | WS2812B Ring | 5V (VCC) | 5V (oder VIN) |
@@ -47,6 +47,7 @@ Eine quelloffene Audio-Box mit NFC-Figuren für kleine Kinder, gebaut mit ESP32,
 - **Elko** (470–1000 µF) direkt am Ring zwischen 5V und GND einlöten, **auf die Polarität achten**.
 - **Widerstand** (330–470 Ω) in die Datenleitung, möglichst nah am DI-Eingang des Rings.
 - **Gemeinsame Masse** von ESP32, Ring und PN532 ist Pflicht.
+- **PN532 an 5 V:** Das Modul hat einen eigenen 3,3-V-Regler, die SPI-Leitungen bleiben auf 3,3 V. Am 3V3-Pin des ESP32 kann die Spannung bei den Stromspitzen des Funkfelds einbrechen, an 5 V liest der PN532 zuverlässiger.
 - **Pegelwandler:** Der Ring erwartet bei 5 V ein Datensignal von mindestens ~3,5 V, der ESP32 liefert 3,3 V. Bei kurzen Kabeln funktioniert es meist trotzdem. Bei Flackern oder falschen Farben einen 74AHCT125 (mit 5 V versorgt) zwischen GPIO21 und Widerstand setzen.
 
 ## Architektur
