@@ -305,7 +305,7 @@ light:
     id: status_led_ring
     name: "Statuslicht"
     internal: true
-    pin: GPIO21
+    pin: GPIO13
     num_leds: 24
     chipset: WS2812
     channel_colors: GRB
