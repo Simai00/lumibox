@@ -94,6 +94,22 @@
       "step": {
         "user": {
           "title": "Add figure",
+          "description": "Which content should the figure play?",
+          "menu_options": {
+            "spotify": "Spotify link",
+            "local": "Local content (Music Assistant)"
+          }
+        },
+        "reconfigure": {
+          "title": "Edit figure",
+          "description": "Which content should the figure play?",
+          "menu_options": {
+            "spotify": "Spotify link",
+            "local": "Local content (Music Assistant)"
+          }
+        },
+        "spotify": {
+          "title": "Spotify figure",
           "description": "Link an NFC figure to Spotify content.",
           "data": {
             "name": "Name",
@@ -110,20 +126,20 @@
             "color": "LED ring color while this figure plays. Leave empty to use the box's default color."
           }
         },
-        "reconfigure": {
-          "title": "Edit figure",
-          "description": "Link an NFC figure to Spotify content.",
+        "local": {
+          "title": "Local content figure",
+          "description": "Link an NFC figure to local content from the Music Assistant library, for example files from the \"Filesystem\" provider.",
           "data": {
             "name": "Name",
             "uid": "Tag UID",
-            "media_uri": "Spotify link",
+            "local_media": "Local content",
             "mode": "Mode",
             "color": "Color"
           },
           "data_description": {
             "name": "For example \"Bobo Siebenschläfer\".",
             "uid": "UID of the NFC tag, e.g. 04A1B2C3. Separators are removed. Pre-filled with the last unknown tag.",
-            "media_uri": "Spotify link (open.spotify.com/...) or URI (spotify:album:...).",
+            "local_media": "Choose an album, playlist or track in the media browser. Only Music Assistant library content (provider \"Filesystem\") or media sources can be used.",
             "mode": "What happens when the figure is placed on the box.",
             "color": "LED ring color while this figure plays. Leave empty to use the box's default color."
           }
@@ -132,7 +148,8 @@
       "error": {
         "invalid_uid": "The UID must contain hexadecimal characters (0-9, A-F).",
         "uid_exists": "Another figure already uses this UID.",
-        "invalid_media_uri": "Not a valid Spotify link. Short links (spotify.link) are not supported: in the Spotify app use \"Share → Copy link\", or copy the address from open.spotify.com."
+        "invalid_media_uri": "Not a valid Spotify link. Short links (spotify.link) are not supported: in the Spotify app use \"Share → Copy link\", or copy the address from open.spotify.com.",
+        "invalid_local_media": "Please choose local content from the Music Assistant library or a media source."
       },
       "abort": {
         "reconfigure_successful": "Re-configuration was successful"

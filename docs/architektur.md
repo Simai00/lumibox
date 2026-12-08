@@ -17,11 +17,13 @@ Wie die Teile von Lumibox zusammenspielen. Für Bedienung, Installation und Upda
 │ Integration "lumibox"                                         │
 │   Haupteintrag                                                │
 │   ├── Subentry "box"    (ESPHome-Gerät, Player, MA-Benutzer)  │
-│   └── Subentry "figure" (Name, UID, Spotify-Link, Farbe)      │
-└──────────────────────────────┬────────────────────────────────┘
-                               │ music_assistant.play_media / media_player.*
-                       Music Assistant (ein Spotify-Account pro Kind)
-                               │
+│   └── Subentry "figure" (Name, UID, Spotify-Link/lokal, Farbe)│
+│   MediaRouter: wählt pro Box und Figur den Wiedergabeweg      │
+└───────────────┬───────────────────────────────┬───────────────┘
+                │ music_assistant.play_media    │ media_player.* (Sonos)
+        Music Assistant                         │ Sonos direkt (Spotify)
+   (Spotify pro Kind, lokale Dateien)           │
+                └──────────────┬────────────────┘
                        Sonos / AirPlay-Lautsprecher
 ```
 
@@ -91,9 +93,9 @@ Die Box zeigt ihre Zustände selbst an, auch ohne Home Assistant. Diese Muster k
 
 ### Datenmodell
 
-**Subentry `box`:** `name`, `esphome_device_id`, `player_entity_id` (Music-Assistant-Player), `ma_username` (MA-Benutzer des Kindes; dessen Anbieterfilter erlaubt nur den Spotify-Account dieses Kindes), `max_volume` (Default 40 %), `volume_step` (Default 3 %), `default_color` (Default Lila `[128, 0, 255]`).
+**Subentry `box`:** `name`, `esphome_device_id`, `player_entity_id` (Music-Assistant-Player), `ma_username` (MA-Benutzer des Kindes; dessen Anbieterfilter erlaubt nur den Spotify-Account dieses Kindes), `max_volume` (Default 40 %), `volume_step` (Default 3 %), `default_color` (Default Lila `[128, 0, 255]`), `spotify_route` (`music_assistant` oder `sonos`, Default `music_assistant`), optional `sonos_entity_id` (Sonos-Lautsprecher, Pflicht bei Route `sonos`).
 
-**Subentry `figure`:** `name`, `uid` (normalisiert: Grossbuchstaben ohne Trennzeichen), `media_uri` (normalisiert als `spotify:{typ}:{id}`), optional `color`.
+**Subentry `figure`:** `name`, `uid` (normalisiert: Grossbuchstaben ohne Trennzeichen), `source` (`spotify` oder `local`, fehlt bei älteren Figuren und gilt dann als `spotify`), optional `color`. Bei `spotify`: `media_uri` (normalisiert als `spotify:{typ}:{id}`). Bei `local`: `media_content_id` und `media_content_type` aus dem Medienbrowser (Music-Assistant-URI wie `library://album/12` oder `media-source://…`). Beim Bearbeiten ersetzt die neue Quelle die Medienfelder vollständig.
 
 ### Module
 
@@ -103,13 +105,23 @@ Die Box zeigt ihre Zustände selbst an, auch ohne Home Assistant. Diese Muster k
 | `config_flow.py` | Haupteintrag sowie Box- und Figur-Subentries (mit Bearbeiten) |
 | `library.py` | Figurenbibliothek, Normalisierung von UID und Spotify-Link |
 | `box.py` | `BoxController` pro Box: Zustandsautomat (siehe unten) |
-| `player.py` | Wiedergabe über Music Assistant und `media_player.*` |
+| `playback/` | Wiedergabewege hinter dem Protokoll `PlaybackBackend`: `music_assistant.py`, `sonos.py` (Sonos direkt), gemeinsame Basis `ha_media_player.py`, und `router.py` (`MediaRouter`) |
 | `led.py` | Ruft `esphome.<gerät>_set_led` auf |
 | `sensor.py` | Pro Box: aktuelle Figur, letzter unbekannter Tag |
 | `binary_sensor.py` | Pro Box: Sensor „Verbunden“ (Klasse Konnektivität) |
 | `connection.py` | `BoxConnection`: leitet aus den ESPHome-Entitäten der Box ab, ob das Gerät verbunden ist (die Dashboard-Update-Entität zählt nicht, Hilfsfunktion `is_device_entity`) |
 | `firmware.py` | Prüft die Firmware-Version jeder Box gegen `MIN_FIRMWARE_VERSION` und erstellt bzw. entfernt den Reparatur-Hinweis |
 | `repairs.py` | Knopf „Jetzt aktualisieren“: startet `update.install` auf der Update-Entität der Box |
+
+### Wiedergabewege
+
+Der `BoxController` kennt nur den `MediaRouter`. Dieser wählt beim Auflegen pro Box (Route `spotify_route`) und Figur (`source`) den Weg:
+
+- **Spotify, Route `music_assistant`:** Music Assistant mit dem MA-Benutzer der Box.
+- **Spotify, Route `sonos`:** Sonos direkt über `sonos_entity_id`. Sonos nutzt den Standard-Spotify-Account des Sonos-Systems, daher passt dieser Weg nur zu einer Kinder-Box pro Sonos-System.
+- **Lokaler Inhalt:** immer Music Assistant (Anbieter „Dateisystem“).
+
+Der gewählte Weg bleibt der aktive Weg: Pause, Weiter, Zurück und Lautstärke gehen an ihn. Die Lautstärkebegrenzung wird auf dem gewählten Weg angewendet. Der Fortsetzen-Merker ist ein undurchsichtiges Token `<Weg>|<Token>`. Er wird nur an den Weg zurückgegeben, der ihn erzeugt hat, und ist titelgenau (Titelposition, nicht Sekunde).
 
 ### Sensor „Verbunden“
 
@@ -118,7 +130,7 @@ Pro Box gibt es einen Binary-Sensor „Verbunden“. Er ist an, solange das ESPH
 ### Verhalten pro Box
 
 - **Figur auflegen:**
-  - Bekannte Figur: LED `loading`, Lautstärke auf höchstens `max_volume`, `music_assistant.play_media` mit `username` der Box, danach LED `playing` in der Figurfarbe.
+  - Bekannte Figur: LED `loading`, Lautstärke auf höchstens `max_volume`, Wiedergabe über den gewählten Weg (Music Assistant mit `username` der Box oder Sonos direkt), danach LED `playing` in der Figurfarbe.
   - Unbekannte Figur: Sensor „letzter unbekannter Tag“, Benachrichtigung mit UID, LED `unknown`.
 - **Figur abnehmen:** 1 s Entprellung, dann Pause. Die Box merkt sich den laufenden Titel und den Zeitpunkt.
 - **Dieselbe Figur innerhalb von 30 Minuten wieder auflegen:** weiter ab dem gemerkten Titel (`start_item`). Scheitert das, einmal von vorn. `media_player.media_play` wird bewusst nicht verwendet, weil es mit Music Assistant nach einer Pause nicht zuverlässig weiterspielt.

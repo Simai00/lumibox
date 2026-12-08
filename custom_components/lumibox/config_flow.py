@@ -24,6 +24,8 @@ from homeassistant.helpers.selector import (
     DeviceSelectorConfig,
     EntitySelector,
     EntitySelectorConfig,
+    MediaSelector,
+    MediaSelectorConfig,
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
@@ -39,12 +41,16 @@ from .const import (
     CONF_DEFAULT_COLOR,
     DEFAULT_BOX_COLOR,
     CONF_ESPHOME_DEVICE_ID,
+    CONF_LOCAL_MEDIA,
+    CONF_MEDIA_CONTENT_ID,
+    CONF_MEDIA_CONTENT_TYPE,
     CONF_MA_USERNAME,
     CONF_MAX_VOLUME,
     CONF_MEDIA_URI,
     CONF_MODE,
     CONF_PLAYER_ENTITY_ID,
     CONF_SONOS_ENTITY_ID,
+    CONF_SOURCE,
     CONF_SPOTIFY_ROUTE,
     CONF_UID,
     CONF_VOLUME_STEP,
@@ -54,11 +60,13 @@ from .const import (
     MODE_RESTART,
     ROUTE_MUSIC_ASSISTANT,
     ROUTE_SONOS,
+    SOURCE_LOCAL,
+    SOURCE_SPOTIFY,
     SPOTIFY_ROUTES,
     SUBENTRY_BOX,
     SUBENTRY_FIGURE,
 )
-from .library import InvalidMediaUri, normalize_spotify_uri, normalize_uid
+from .library import InvalidMediaUri, is_local_media_id, normalize_spotify_uri, normalize_uid
 
 MA_DOMAIN = "music_assistant"
 ESPHOME_DOMAIN = "esphome"
@@ -97,17 +105,27 @@ BOX_SCHEMA = vol.Schema(
     }
 )
 
-FIGURE_SCHEMA = vol.Schema(
+_FIGURE_BASE = {
+    vol.Required(CONF_NAME): TextSelector(),
+    vol.Required(CONF_UID): TextSelector(),
+}
+_FIGURE_TAIL = {
+    vol.Required(CONF_MODE, default=MODE_RESTART): SelectSelector(
+        SelectSelectorConfig(
+            options=[MODE_RESTART], mode=SelectSelectorMode.DROPDOWN, translation_key=CONF_MODE
+        )
+    ),
+    vol.Optional(CONF_COLOR): ColorRGBSelector(),
+}
+
+SPOTIFY_FIGURE_SCHEMA = vol.Schema(
+    {**_FIGURE_BASE, vol.Required(CONF_MEDIA_URI): TextSelector(), **_FIGURE_TAIL}
+)
+LOCAL_FIGURE_SCHEMA = vol.Schema(
     {
-        vol.Required(CONF_NAME): TextSelector(),
-        vol.Required(CONF_UID): TextSelector(),
-        vol.Required(CONF_MEDIA_URI): TextSelector(),
-        vol.Required(CONF_MODE, default=MODE_RESTART): SelectSelector(
-            SelectSelectorConfig(
-                options=[MODE_RESTART], mode=SelectSelectorMode.DROPDOWN, translation_key=CONF_MODE
-            )
-        ),
-        vol.Optional(CONF_COLOR): ColorRGBSelector(),
+        **_FIGURE_BASE,
+        vol.Required(CONF_LOCAL_MEDIA): MediaSelector(MediaSelectorConfig()),
+        **_FIGURE_TAIL,
     }
 )
 
@@ -255,54 +273,115 @@ class BoxSubentryFlow(_LumiboxSubentryFlow):
 
 
 class FigureSubentryFlow(_LumiboxSubentryFlow):
-    """Figur hinzufügen oder bearbeiten."""
+    """Figur hinzufügen oder bearbeiten (Spotify-Link oder lokaler Inhalt)."""
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
-        """Neue Figur; UID mit dem zuletzt gemeldeten unbekannten Tag vorbelegt."""
-        return await self._async_step_form("user", user_input)
+        """Neue Figur: Quelle wählen."""
+        return self.async_show_menu(step_id="user", menu_options=["spotify", "local"])
 
     async def async_step_reconfigure(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
-        """Bestehende Figur bearbeiten."""
-        return await self._async_step_form("reconfigure", user_input)
+        """Bestehende Figur bearbeiten: Quelle wählen."""
+        return self.async_show_menu(step_id="reconfigure", menu_options=["spotify", "local"])
 
-    async def _async_step_form(
-        self, step_id: str, user_input: dict[str, Any] | None
+    async def async_step_spotify(
+        self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
+        """Figur mit Spotify-Link."""
         errors: dict[str, str] = {}
         if user_input is not None:
-            name = str(user_input[CONF_NAME]).strip()
-            uid = normalize_uid(str(user_input[CONF_UID]))
-            if not uid:
-                errors[CONF_UID] = "invalid_uid"
-            elif any(
-                normalize_uid(str(sub.data.get(CONF_UID, ""))) == uid
-                for sub in self._other_subentries(SUBENTRY_FIGURE)
-            ):
-                errors[CONF_UID] = "uid_exists"
+            name, uid = self._check_name_uid(user_input, errors)
+            media_uri = ""
             try:
                 media_uri = normalize_spotify_uri(str(user_input[CONF_MEDIA_URI]))
             except InvalidMediaUri:
                 errors[CONF_MEDIA_URI] = "invalid_media_uri"
             if not errors:
-                self._forget_unknown_uid(uid)
-                data: dict[str, Any] = {
-                    CONF_NAME: name,
-                    CONF_UID: uid,
-                    CONF_MEDIA_URI: media_uri,
-                    CONF_MODE: user_input[CONF_MODE],
-                }
-                if (color := _rgb(user_input.get(CONF_COLOR))) is not None:
-                    data[CONF_COLOR] = color
-                return self._finish(name, data)
+                return self._save_figure(
+                    name,
+                    uid,
+                    {CONF_SOURCE: SOURCE_SPOTIFY, CONF_MEDIA_URI: media_uri},
+                    user_input,
+                )
+        return self._show_figure_form(
+            "spotify", SPOTIFY_FIGURE_SCHEMA, user_input, errors, SOURCE_SPOTIFY
+        )
 
+    async def async_step_local(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Figur mit lokalem Inhalt aus dem Medienbrowser."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            name, uid = self._check_name_uid(user_input, errors)
+            media = user_input[CONF_LOCAL_MEDIA]
+            content_id = str(media.get("media_content_id") or "")
+            if not is_local_media_id(content_id):
+                errors[CONF_LOCAL_MEDIA] = "invalid_local_media"
+            if not errors:
+                return self._save_figure(
+                    name,
+                    uid,
+                    {
+                        CONF_SOURCE: SOURCE_LOCAL,
+                        CONF_MEDIA_CONTENT_ID: content_id,
+                        CONF_MEDIA_CONTENT_TYPE: str(media.get("media_content_type") or ""),
+                    },
+                    user_input,
+                )
+        return self._show_figure_form(
+            "local", LOCAL_FIGURE_SCHEMA, user_input, errors, SOURCE_LOCAL
+        )
+
+    def _check_name_uid(
+        self, user_input: dict[str, Any], errors: dict[str, str]
+    ) -> tuple[str, str]:
+        """Name und UID prüfen (gültig, nicht doppelt); Fehler landen in `errors`."""
+        name = str(user_input[CONF_NAME]).strip()
+        uid = normalize_uid(str(user_input[CONF_UID]))
+        if not uid:
+            errors[CONF_UID] = "invalid_uid"
+        elif any(
+            normalize_uid(str(sub.data.get(CONF_UID, ""))) == uid
+            for sub in self._other_subentries(SUBENTRY_FIGURE)
+        ):
+            errors[CONF_UID] = "uid_exists"
+        return name, uid
+
+    def _save_figure(
+        self, name: str, uid: str, media: dict[str, Any], user_input: dict[str, Any]
+    ) -> SubentryFlowResult:
+        self._forget_unknown_uid(uid)
+        data: dict[str, Any] = {
+            CONF_NAME: name,
+            CONF_UID: uid,
+            **media,
+            CONF_MODE: user_input[CONF_MODE],
+        }
+        if (color := _rgb(user_input.get(CONF_COLOR))) is not None:
+            data[CONF_COLOR] = color
+        return self._finish(name, data)
+
+    def _show_figure_form(
+        self,
+        step_id: str,
+        schema: vol.Schema,
+        user_input: dict[str, Any] | None,
+        errors: dict[str, str],
+        source: str,
+    ) -> SubentryFlowResult:
         if user_input is not None:
             suggested: dict[str, Any] = user_input
         elif self._is_reconfigure():
             suggested = dict(self._get_reconfigure_subentry().data)
+            if source == SOURCE_LOCAL and suggested.get(CONF_MEDIA_CONTENT_ID):
+                suggested[CONF_LOCAL_MEDIA] = {
+                    "media_content_id": suggested[CONF_MEDIA_CONTENT_ID],
+                    "media_content_type": suggested.get(CONF_MEDIA_CONTENT_TYPE, ""),
+                }
         else:
             runtime = getattr(self._get_entry(), "runtime_data", None)
             last_uid = getattr(runtime, "last_unknown_uid", None)
@@ -312,7 +391,7 @@ class FigureSubentryFlow(_LumiboxSubentryFlow):
             suggested = {CONF_UID: last_uid} if last_uid else {}
         return self.async_show_form(
             step_id=step_id,
-            data_schema=self.add_suggested_values_to_schema(FIGURE_SCHEMA, suggested),
+            data_schema=self.add_suggested_values_to_schema(schema, suggested),
             errors=errors,
         )
 

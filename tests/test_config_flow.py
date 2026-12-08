@@ -16,10 +16,14 @@ from custom_components.lumibox.const import (
     CONF_ESPHOME_DEVICE_ID,
     CONF_MA_USERNAME,
     CONF_MAX_VOLUME,
+    CONF_LOCAL_MEDIA,
+    CONF_MEDIA_CONTENT_ID,
+    CONF_MEDIA_CONTENT_TYPE,
     CONF_MEDIA_URI,
     CONF_MODE,
     CONF_PLAYER_ENTITY_ID,
     CONF_SONOS_ENTITY_ID,
+    CONF_SOURCE,
     CONF_SPOTIFY_ROUTE,
     CONF_UID,
     CONF_VOLUME_STEP,
@@ -43,6 +47,16 @@ async def _start(hass, entry, subentry_type, source=SOURCE_USER, subentry_id=Non
 
 async def _configure(hass, result, user_input):
     return await hass.config_entries.subentries.async_configure(result["flow_id"], user_input)
+
+
+async def _open_figure(hass, entry, reconfigure_id=None, choice="spotify"):
+    """Figur-Flow starten und im Menü die Quelle wählen."""
+    if reconfigure_id is None:
+        result = await _start(hass, entry, SUBENTRY_FIGURE)
+    else:
+        result = await _start(hass, entry, SUBENTRY_FIGURE, SOURCE_RECONFIGURE, reconfigure_id)
+    assert result["type"] is FlowResultType.MENU
+    return await _configure(hass, result, {"next_step_id": choice})
 
 
 def _subentries(entry, subentry_type):
@@ -267,9 +281,9 @@ async def test_box_reconfigure_keeps_route(hass, loaded_entry, esphome_device, m
 
 
 async def test_add_figure_normalizes(hass, loaded_entry):
-    result = await _start(hass, loaded_entry, SUBENTRY_FIGURE)
+    result = await _open_figure(hass, loaded_entry)
     assert result["type"] is FlowResultType.FORM
-    assert result["step_id"] == "user"
+    assert result["step_id"] == "spotify"
 
     result = await _configure(
         hass,
@@ -283,13 +297,14 @@ async def test_add_figure_normalizes(hass, loaded_entry):
     assert dict(fig.data) == {
         "name": "Bobo",
         CONF_UID: "04A1B2C3",
+        CONF_SOURCE: "spotify",
         CONF_MEDIA_URI: URI,
         CONF_MODE: "restart",
     }
 
 
 async def test_figure_invalid_link(hass, loaded_entry):
-    result = await _start(hass, loaded_entry, SUBENTRY_FIGURE)
+    result = await _open_figure(hass, loaded_entry)
     result = await _configure(
         hass,
         result,
@@ -306,7 +321,7 @@ async def test_figure_invalid_link(hass, loaded_entry):
 
 
 async def test_figure_invalid_uid(hass, loaded_entry):
-    result = await _start(hass, loaded_entry, SUBENTRY_FIGURE)
+    result = await _open_figure(hass, loaded_entry)
     result = await _configure(
         hass,
         result,
@@ -317,7 +332,7 @@ async def test_figure_invalid_uid(hass, loaded_entry):
 
 
 async def test_figure_duplicate_uid(hass, loaded_entry_with_figure):
-    result = await _start(hass, loaded_entry_with_figure, SUBENTRY_FIGURE)
+    result = await _open_figure(hass, loaded_entry_with_figure)
     result = await _configure(
         hass,
         result,
@@ -330,11 +345,9 @@ async def test_figure_duplicate_uid(hass, loaded_entry_with_figure):
 
 async def test_reconfigure_figure_keeps_own_uid(hass, loaded_entry_with_figure):
     (fig,) = _subentries(loaded_entry_with_figure, SUBENTRY_FIGURE)
-    result = await _start(
-        hass, loaded_entry_with_figure, SUBENTRY_FIGURE, SOURCE_RECONFIGURE, fig.subentry_id
-    )
+    result = await _open_figure(hass, loaded_entry_with_figure, fig.subentry_id)
     assert result["type"] is FlowResultType.FORM
-    assert result["step_id"] == "reconfigure"
+    assert result["step_id"] == "spotify"
     assert _suggested(result, CONF_UID) == "04A1B2C3"
 
     result = await _configure(
@@ -354,6 +367,7 @@ async def test_reconfigure_figure_keeps_own_uid(hass, loaded_entry_with_figure):
     assert dict(fig.data) == {
         "name": "Bobo Siebenschläfer",
         CONF_UID: "04A1B2C3",
+        CONF_SOURCE: "spotify",
         CONF_MEDIA_URI: "spotify:playlist:37i9dQZF1DXcBWIGoYBM5M",
         CONF_MODE: "restart",
     }
@@ -361,13 +375,13 @@ async def test_reconfigure_figure_keeps_own_uid(hass, loaded_entry_with_figure):
 
 async def test_figure_uid_prefilled(hass, loaded_entry):
     loaded_entry.runtime_data = SimpleNamespace(last_unknown_uid="FFEE")
-    result = await _start(hass, loaded_entry, SUBENTRY_FIGURE)
+    result = await _open_figure(hass, loaded_entry)
     assert result["type"] is FlowResultType.FORM
     assert _suggested(result, CONF_UID) == "FFEE"
 
 
 async def test_figure_without_runtime_data_has_no_prefill(hass, loaded_entry):
-    result = await _start(hass, loaded_entry, SUBENTRY_FIGURE)
+    result = await _open_figure(hass, loaded_entry)
     assert _suggested(result, CONF_UID) is None
 
 
@@ -418,7 +432,7 @@ async def test_reconfigure_box_empty_username(
 
 async def test_figure_known_uid_not_prefilled(hass, loaded_entry_with_figure):
     loaded_entry_with_figure.runtime_data.last_unknown_uid = "04A1B2C3"
-    result = await _start(hass, loaded_entry_with_figure, SUBENTRY_FIGURE)
+    result = await _open_figure(hass, loaded_entry_with_figure)
     assert _suggested(result, CONF_UID) is None
 
 
@@ -430,7 +444,7 @@ async def test_figure_created_clears_unknown_uid_and_notifications(
     persistent_notification.async_create(hass, "Neue Figur", notification_id=notification_id)
     loaded_entry_with_box.runtime_data.last_unknown_uid = "FFEE"
 
-    result = await _start(hass, loaded_entry_with_box, SUBENTRY_FIGURE)
+    result = await _open_figure(hass, loaded_entry_with_box)
     assert _suggested(result, CONF_UID) == "FFEE"
     result = await _configure(
         hass,
@@ -448,7 +462,7 @@ async def test_figure_with_other_uid_keeps_unknown_uid(hass, loaded_entry_with_b
     persistent_notification.async_create(hass, "Neue Figur", notification_id=notification_id)
     loaded_entry_with_box.runtime_data.last_unknown_uid = "FFEE"
 
-    result = await _start(hass, loaded_entry_with_box, SUBENTRY_FIGURE)
+    result = await _open_figure(hass, loaded_entry_with_box)
     result = await _configure(
         hass,
         result,
@@ -462,7 +476,7 @@ async def test_figure_with_other_uid_keeps_unknown_uid(hass, loaded_entry_with_b
 async def test_figure_created_without_runtime_data(hass):
     entry = MockConfigEntry(domain=DOMAIN, title="Lumibox", data={})
     entry.add_to_hass(hass)
-    result = await _start(hass, entry, SUBENTRY_FIGURE)
+    result = await _open_figure(hass, entry)
     assert _suggested(result, CONF_UID) is None
     result = await _configure(
         hass,
@@ -474,7 +488,7 @@ async def test_figure_created_without_runtime_data(hass):
 
 
 async def test_add_figure_with_color(hass, loaded_entry):
-    result = await _start(hass, loaded_entry, SUBENTRY_FIGURE)
+    result = await _open_figure(hass, loaded_entry)
     result = await _configure(
         hass,
         result,
@@ -492,7 +506,7 @@ async def test_add_figure_with_color(hass, loaded_entry):
 
 
 async def test_add_figure_without_color(hass, loaded_entry):
-    result = await _start(hass, loaded_entry, SUBENTRY_FIGURE)
+    result = await _open_figure(hass, loaded_entry)
     result = await _configure(
         hass,
         result,
@@ -504,7 +518,7 @@ async def test_add_figure_without_color(hass, loaded_entry):
 
 
 async def test_reconfigure_figure_clear_color(hass, loaded_entry):
-    result = await _start(hass, loaded_entry, SUBENTRY_FIGURE)
+    result = await _open_figure(hass, loaded_entry)
     await _configure(
         hass,
         result,
@@ -517,9 +531,7 @@ async def test_reconfigure_figure_clear_color(hass, loaded_entry):
         },
     )
     (fig,) = _subentries(loaded_entry, SUBENTRY_FIGURE)
-    result = await _start(
-        hass, loaded_entry, SUBENTRY_FIGURE, SOURCE_RECONFIGURE, fig.subentry_id
-    )
+    result = await _open_figure(hass, loaded_entry, fig.subentry_id)
     assert _suggested(result, CONF_COLOR) == [255, 0, 0]
     result = await _configure(
         hass,
@@ -563,3 +575,121 @@ async def test_add_box_custom_color(hass, loaded_entry, esphome_device, ma_playe
     )
     (box,) = _subentries(loaded_entry, SUBENTRY_BOX)
     assert box.data[CONF_DEFAULT_COLOR] == [0, 255, 0]
+
+
+# --- Figur: Quelle (Menü, Spotify, lokal) -------------------------------------
+
+LOCAL = {
+    "entity_id": "media_player.kinderzimmer",
+    "media_content_id": "library://album/12",
+    "media_content_type": "album",
+}
+
+
+async def test_add_figure_shows_menu(hass, loaded_entry):
+    result = await _start(hass, loaded_entry, SUBENTRY_FIGURE)
+    assert result["type"] is FlowResultType.MENU
+    assert result["menu_options"] == ["spotify", "local"]
+
+
+async def test_add_local_figure(hass, loaded_entry):
+    result = await _open_figure(hass, loaded_entry, choice="local")
+    assert result["step_id"] == "local"
+    result = await _configure(
+        hass,
+        result,
+        {"name": "Hoerspiel", CONF_UID: "aa:bb", CONF_LOCAL_MEDIA: LOCAL, CONF_MODE: "restart"},
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    (fig,) = _subentries(loaded_entry, SUBENTRY_FIGURE)
+    assert dict(fig.data) == {
+        "name": "Hoerspiel",
+        CONF_UID: "AABB",
+        CONF_SOURCE: "local",
+        CONF_MEDIA_CONTENT_ID: "library://album/12",
+        CONF_MEDIA_CONTENT_TYPE: "album",
+        CONF_MODE: "restart",
+    }
+
+
+async def test_local_figure_rejects_non_local_media(hass, loaded_entry):
+    result = await _open_figure(hass, loaded_entry, choice="local")
+    result = await _configure(
+        hass,
+        result,
+        {
+            "name": "X",
+            CONF_UID: "AABB",
+            CONF_LOCAL_MEDIA: {**LOCAL, "media_content_id": "https://example.com/a.mp3"},
+            CONF_MODE: "restart",
+        },
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"local_media": "invalid_local_media"}
+    assert _subentries(loaded_entry, SUBENTRY_FIGURE) == []
+
+
+async def test_local_figure_duplicate_uid(hass, loaded_entry_with_figure):
+    result = await _open_figure(hass, loaded_entry_with_figure, choice="local")
+    result = await _configure(
+        hass,
+        result,
+        {"name": "K", CONF_UID: "04:A1:B2:C3", CONF_LOCAL_MEDIA: LOCAL, CONF_MODE: "restart"},
+    )
+    assert result["errors"] == {"uid": "uid_exists"}
+
+
+async def test_local_figure_uid_prefilled(hass, loaded_entry):
+    loaded_entry.runtime_data = SimpleNamespace(last_unknown_uid="FFEE")
+    result = await _open_figure(hass, loaded_entry, choice="local")
+    assert _suggested(result, CONF_UID) == "FFEE"
+
+
+async def test_reconfigure_spotify_to_local_drops_media_uri(hass, loaded_entry_with_figure):
+    (fig,) = _subentries(loaded_entry_with_figure, SUBENTRY_FIGURE)
+    result = await _open_figure(hass, loaded_entry_with_figure, fig.subentry_id, "local")
+    result = await _configure(
+        hass,
+        result,
+        {"name": "Bobo", CONF_UID: "04A1B2C3", CONF_LOCAL_MEDIA: LOCAL, CONF_MODE: "restart"},
+    )
+    assert result["reason"] == "reconfigure_successful"
+    data = loaded_entry_with_figure.subentries[fig.subentry_id].data
+    assert CONF_MEDIA_URI not in data
+    assert data[CONF_SOURCE] == "local"
+    assert data[CONF_MEDIA_CONTENT_ID] == "library://album/12"
+
+
+async def test_reconfigure_local_to_spotify_drops_content(hass, loaded_entry):
+    result = await _open_figure(hass, loaded_entry, choice="local")
+    await _configure(
+        hass,
+        result,
+        {"name": "H", CONF_UID: "AABB", CONF_LOCAL_MEDIA: LOCAL, CONF_MODE: "restart"},
+    )
+    (fig,) = _subentries(loaded_entry, SUBENTRY_FIGURE)
+    result = await _open_figure(hass, loaded_entry, fig.subentry_id, "spotify")
+    result = await _configure(
+        hass, result, {"name": "H", CONF_UID: "AABB", CONF_MEDIA_URI: URI, CONF_MODE: "restart"}
+    )
+    assert result["reason"] == "reconfigure_successful"
+    data = loaded_entry.subentries[fig.subentry_id].data
+    assert CONF_MEDIA_CONTENT_ID not in data
+    assert CONF_MEDIA_CONTENT_TYPE not in data
+    assert data[CONF_SOURCE] == "spotify"
+    assert data[CONF_MEDIA_URI] == URI
+
+
+async def test_reconfigure_local_prefills_media(hass, loaded_entry):
+    result = await _open_figure(hass, loaded_entry, choice="local")
+    await _configure(
+        hass,
+        result,
+        {"name": "H", CONF_UID: "AABB", CONF_LOCAL_MEDIA: LOCAL, CONF_MODE: "restart"},
+    )
+    (fig,) = _subentries(loaded_entry, SUBENTRY_FIGURE)
+    result = await _open_figure(hass, loaded_entry, fig.subentry_id, "local")
+    assert result["step_id"] == "local"
+    suggested = _suggested(result, CONF_LOCAL_MEDIA)
+    assert suggested["media_content_id"] == "library://album/12"
+    assert suggested["media_content_type"] == "album"

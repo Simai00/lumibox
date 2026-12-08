@@ -61,7 +61,7 @@ Eine quelloffene Audio-Box mit NFC-Figuren für kleine Kinder, gebaut mit ESP32,
 
 ## Architektur
 
-Die Box ist "dumm": Sie meldet nur Ereignisse (Figur aufgelegt/abgenommen, Drehen, Tasten) an Home Assistant und zeigt LED-Zustände an. Die gesamte Logik und alle Figurendaten liegen in der Home-Assistant-Integration `lumibox`. Die Wiedergabe läuft über Music Assistant (Spotify) auf Sonos oder HomePod mini. Neue Figuren oder geändertes Verhalten brauchen kein Neu-Flashen.
+Die Box ist "dumm": Sie meldet nur Ereignisse (Figur aufgelegt/abgenommen, Drehen, Tasten) an Home Assistant und zeigt LED-Zustände an. Die gesamte Logik und alle Figurendaten liegen in der Home-Assistant-Integration `lumibox`. Die Wiedergabe läuft über Music Assistant (Spotify und lokale Dateien) auf Sonos oder HomePod mini, alternativ bei Spotify direkt über Sonos. Neue Figuren oder geändertes Verhalten brauchen kein Neu-Flashen.
 
 ```
 Box (ESPHome) --Events--> Home Assistant (lumibox) --> Music Assistant --> Lautsprecher
@@ -116,9 +116,18 @@ Der Marketplace (ehemals HACS) zeigt ein verfügbares Update an. Dort "Aktualisi
 
 1. Einstellungen › Geräte & Dienste › Integration hinzufügen › "Lumibox".
 2. **Box hinzufügen:** Name, ESPHome-Gerät der Box, Ziel-Lautsprecher, Music-Assistant-Benutzer des Kindes, maximale Lautstärke, Schrittweite pro Encoder-Raste und Standardfarbe (vorbelegt Lila) festlegen.
-3. **Figur hinzufügen:** Name, UID des Tags und Spotify-Link (Album, Playlist, Titel, Künstler, Podcast, Folge oder Hörbuch; `https://open.spotify.com/...` oder `spotify:...`). Optional eine **Farbe**: In dieser Farbe dreht der Spinner im LED-Ring, solange die Figur spielt. Ohne eigene Farbe gilt die Standardfarbe der Box.
+   Optional wählst du den **Spotify-Weg** (Music Assistant oder Sonos direkt) und den Sonos-Lautsprecher, siehe Wiedergabewege.
+3. **Figur hinzufügen:** Zuerst die Quelle wählen: **Spotify-Link** oder **Lokaler Inhalt**. Dann Name, UID des Tags und Spotify-Link (Album, Playlist, Titel, Künstler, Podcast, Folge oder Hörbuch; `https://open.spotify.com/...` oder `spotify:...`). Bei „Lokaler Inhalt“ stattdessen den Inhalt im Medienbrowser wählen. Optional eine **Farbe**: In dieser Farbe dreht der Spinner im LED-Ring, solange die Figur spielt. Ohne eigene Farbe gilt die Standardfarbe der Box.
 
 **Figuren anlernen:** Eine unbekannte Figur auf eine Box legen. Die Box blinkt rot und Home Assistant zeigt eine Benachrichtigung mit der UID. Dann bei "Lumibox" "Figur hinzufügen" wählen: Die UID ist bereits eingetragen, es fehlen nur Name und Spotify-Link. Nach dem Speichern die Figur einmal abheben und wieder auflegen, damit sie zu spielen beginnt.
+
+## Wiedergabewege
+
+Pro Box legst du fest, wie Spotify abgespielt wird. Lokale Dateien laufen immer über Music Assistant.
+
+- **Sonos direkt:** Die Sonos-Integration in Home Assistant muss aktiviert sein (falls sie auf „ignoriert“ steht, wieder aktivieren). In der Box den Sonos-Lautsprecher wählen und den Spotify-Weg „Sonos direkt“ einstellen.
+- **Account-Hinweis:** Sonos spielt mit dem Standard-Spotify-Account des Sonos-Systems. Deshalb gibt es höchstens eine Kinder-Box pro Sonos-Anlage. Eltern spielen per Spotify Connect.
+- **Lokale Dateien:** In Music Assistant den Anbieter „Dateisystem“ einbinden (lokaler Ordner oder SMB). Bei der Figur „Lokaler Inhalt“ wählen und den Inhalt über den Medienbrowser aussuchen. Fortsetzen ist titelgenau. Hörspiele beim Rippen daher in Kapitel teilen.
 
 ## Was die LED an der Box zeigt
 

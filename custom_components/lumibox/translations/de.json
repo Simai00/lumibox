@@ -94,6 +94,22 @@
       "step": {
         "user": {
           "title": "Figur hinzufügen",
+          "description": "Welchen Inhalt soll die Figur abspielen?",
+          "menu_options": {
+            "spotify": "Spotify-Link",
+            "local": "Lokaler Inhalt (Music Assistant)"
+          }
+        },
+        "reconfigure": {
+          "title": "Figur bearbeiten",
+          "description": "Welchen Inhalt soll die Figur abspielen?",
+          "menu_options": {
+            "spotify": "Spotify-Link",
+            "local": "Lokaler Inhalt (Music Assistant)"
+          }
+        },
+        "spotify": {
+          "title": "Spotify-Figur",
           "description": "Verknüpfe eine NFC-Figur mit Spotify-Inhalten.",
           "data": {
             "name": "Name",
@@ -110,20 +126,20 @@
             "color": "Farbe des LED-Rings, während diese Figur spielt. Leer lassen für die Standardfarbe der Box."
           }
         },
-        "reconfigure": {
-          "title": "Figur bearbeiten",
-          "description": "Verknüpfe eine NFC-Figur mit Spotify-Inhalten.",
+        "local": {
+          "title": "Figur mit lokalem Inhalt",
+          "description": "Verknüpfe eine NFC-Figur mit lokalem Inhalt aus der Music-Assistant-Bibliothek, zum Beispiel Dateien des Anbieters „Dateisystem“.",
           "data": {
             "name": "Name",
             "uid": "Tag-UID",
-            "media_uri": "Spotify-Link",
+            "local_media": "Lokaler Inhalt",
             "mode": "Modus",
             "color": "Farbe"
           },
           "data_description": {
             "name": "Zum Beispiel „Bobo Siebenschläfer“.",
             "uid": "UID des NFC-Tags, z. B. 04A1B2C3. Trennzeichen werden entfernt. Vorbelegt mit dem zuletzt erkannten unbekannten Tag.",
-            "media_uri": "Spotify-Link (open.spotify.com/…) oder URI (spotify:album:…).",
+            "local_media": "Album, Playlist oder Titel im Medienbrowser wählen. Möglich sind nur Inhalte der Music-Assistant-Bibliothek (Anbieter „Dateisystem“) oder Medienquellen.",
             "mode": "Was passiert, wenn die Figur aufgelegt wird.",
             "color": "Farbe des LED-Rings, während diese Figur spielt. Leer lassen für die Standardfarbe der Box."
           }
@@ -132,7 +148,8 @@
       "error": {
         "invalid_uid": "Die UID muss Hexadezimalzeichen (0–9, A–F) enthalten.",
         "uid_exists": "Diese UID wird bereits von einer anderen Figur verwendet.",
-        "invalid_media_uri": "Kein gültiger Spotify-Link. Kurzlinks (spotify.link) werden nicht unterstützt: In der Spotify-App „Link teilen → Link kopieren“ verwenden oder die Adresse von open.spotify.com kopieren."
+        "invalid_media_uri": "Kein gültiger Spotify-Link. Kurzlinks (spotify.link) werden nicht unterstützt: In der Spotify-App „Link teilen → Link kopieren“ verwenden oder die Adresse von open.spotify.com kopieren.",
+        "invalid_local_media": "Bitte lokalen Inhalt aus der Music-Assistant-Bibliothek oder einer Medienquelle wählen."
       },
       "abort": {
         "reconfigure_successful": "Die Neukonfiguration war erfolgreich."

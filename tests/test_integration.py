@@ -216,6 +216,10 @@ async def test_unknown_tag_prefills_flow(hass, two_boxes_entry):
     result = await hass.config_entries.subentries.async_init(
         (boxes.entry.entry_id, SUBENTRY_FIGURE), context={"source": SOURCE_USER}
     )
+    assert result["type"] is FlowResultType.MENU
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"], {"next_step_id": "spotify"}
+    )
     assert result["type"] is FlowResultType.FORM
     suggested = next(
         (m.description or {}).get("suggested_value")
@@ -234,6 +238,9 @@ async def test_uid_spelling_end_to_end(hass, two_boxes_entry):
 
     result = await hass.config_entries.subentries.async_init(
         (entry.entry_id, SUBENTRY_FIGURE), context={"source": SOURCE_USER}
+    )
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"], {"next_step_id": "spotify"}
     )
     result = await hass.config_entries.subentries.async_configure(
         result["flow_id"],
