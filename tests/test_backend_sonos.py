@@ -69,14 +69,15 @@ async def test_play_with_resume_token(hass):
                 "enqueue": "add",
             },
         ),
-        ("sonos", "play_queue", {"entity_id": ENTITY, "queue_position": 4}),
+        ("sonos", "play_queue", {"entity_id": ENTITY, "queue_position": 3}),
     ]
 
 
-async def test_play_with_non_numeric_token_plays_from_start(hass):
+@pytest.mark.parametrize("token", ["abc", "0", "-1"])
+async def test_play_with_invalid_token_plays_from_start(hass, token):
     calls = _record(hass, *PLAY_SERVICES)
     hass.states.async_set(ENTITY, "idle")
-    await _adapter(hass).play(ALBUM, resume_token="abc")
+    await _adapter(hass).play(ALBUM, resume_token=token)
     assert calls == [REPLACE_CALL]
 
 

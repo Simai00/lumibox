@@ -38,14 +38,16 @@ class SonosBackend(HaMediaPlayerBackend):
         # Queue leeren, neu füllen und an der gemerkten Position starten.
         await self._call("media_player", "clear_playlist")
         await self._call("media_player", "play_media", {**data, "enqueue": "add"})
-        await self._call("sonos", "play_queue", {"queue_position": position})
+        # Token ist die 1-basierte Position des Attributs, `sonos.play_queue` zählt ab 0.
+        await self._call("sonos", "play_queue", {"queue_position": position - 1})
 
 
 def _parse_position(token: str | None) -> int | None:
-    """Resume-Token als Queue-Position; ungültige Werte ergeben ``None``."""
+    """Resume-Token als 1-basierte Queue-Position; ungültige Werte ergeben ``None``."""
     if token is None:
         return None
     try:
-        return int(token)
+        position = int(token)
     except ValueError:
         return None
+    return position if position >= 1 else None
