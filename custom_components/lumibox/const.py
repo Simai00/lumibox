@@ -38,6 +38,9 @@ SOURCE_LOCAL = "local"
 REMOVAL_DEBOUNCE_S = 1.0
 # Nur so lange nach der Pause wird beim gemerkten Titel fortgesetzt.
 RESUME_MAX_AGE_S = 1800
+# So lange darf der Player während PLAYING nicht `playing` melden, bevor die
+# Wiedergabe als beendet gilt (überbrückt Titelwechsel und Puffern).
+ENDED_GRACE_S = 15
 
 LED_OFF = "off"
 LED_LOADING = "loading"

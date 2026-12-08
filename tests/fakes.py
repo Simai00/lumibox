@@ -27,9 +27,15 @@ class FakePlayer:
         self.pause_gate: asyncio.Event | None = None
         # Ist das Flag gesetzt, schlägt play() mit resume_token fehl (Rückfall testen).
         self.fail_resume = False
+        # Entität des aktiven Wegs; erst nach play() bekannt (wie MediaRouter).
+        self.entity_id = "media_player.kinderzimmer"
+        self._played = False
 
     def is_available(self) -> bool:
         return self.available
+
+    def active_entity_id(self) -> str | None:
+        return self.entity_id if self._played else None
 
     def snapshot(self) -> PlayerSnapshot:
         if not self.available:
@@ -51,6 +57,7 @@ class FakePlayer:
             if self.fail_resume:
                 raise PlayerError("resume_token nicht gefunden")
             self.calls.append(("play", media.content_id, resume_token))
+        self._played = True
         self.state = "playing"
         self.media_content_id = media.content_id
 
