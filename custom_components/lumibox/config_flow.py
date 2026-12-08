@@ -44,12 +44,17 @@ from .const import (
     CONF_MEDIA_URI,
     CONF_MODE,
     CONF_PLAYER_ENTITY_ID,
+    CONF_SONOS_ENTITY_ID,
+    CONF_SPOTIFY_ROUTE,
     CONF_UID,
     CONF_VOLUME_STEP,
     DEFAULT_MAX_VOLUME,
     DEFAULT_VOLUME_STEP,
     DOMAIN,
     MODE_RESTART,
+    ROUTE_MUSIC_ASSISTANT,
+    ROUTE_SONOS,
+    SPOTIFY_ROUTES,
     SUBENTRY_BOX,
     SUBENTRY_FIGURE,
 )
@@ -68,6 +73,16 @@ BOX_SCHEMA = vol.Schema(
             EntitySelectorConfig(filter={"domain": "media_player", "integration": MA_DOMAIN})
         ),
         vol.Required(CONF_MA_USERNAME): TextSelector(),
+        vol.Required(CONF_SPOTIFY_ROUTE, default=ROUTE_MUSIC_ASSISTANT): SelectSelector(
+            SelectSelectorConfig(
+                options=list(SPOTIFY_ROUTES),
+                mode=SelectSelectorMode.DROPDOWN,
+                translation_key=CONF_SPOTIFY_ROUTE,
+            )
+        ),
+        vol.Optional(CONF_SONOS_ENTITY_ID): EntitySelector(
+            EntitySelectorConfig(filter={"domain": "media_player", "integration": "sonos"})
+        ),
         vol.Required(CONF_MAX_VOLUME, default=DEFAULT_MAX_VOLUME): NumberSelector(
             NumberSelectorConfig(
                 min=5, max=100, step=1, mode=NumberSelectorMode.SLIDER, unit_of_measurement="%"
@@ -174,6 +189,8 @@ class BoxSubentryFlow(_LumiboxSubentryFlow):
             others = self._other_subentries(SUBENTRY_BOX)
             if not data[CONF_MA_USERNAME]:
                 errors[CONF_MA_USERNAME] = "invalid_username"
+            elif data[CONF_SPOTIFY_ROUTE] == ROUTE_SONOS and CONF_SONOS_ENTITY_ID not in data:
+                errors[CONF_SONOS_ENTITY_ID] = "sonos_entity_required"
             elif any(
                 sub.data.get(CONF_ESPHOME_DEVICE_ID) == data[CONF_ESPHOME_DEVICE_ID]
                 for sub in others
@@ -222,7 +239,7 @@ class BoxSubentryFlow(_LumiboxSubentryFlow):
     def _build_data(self, user_input: dict[str, Any]) -> dict[str, Any]:
         device_id = user_input[CONF_ESPHOME_DEVICE_ID]
         name = str(user_input.get(CONF_NAME) or "").strip() or _device_name(self.hass, device_id)
-        return {
+        data = {
             CONF_NAME: name,
             CONF_ESPHOME_DEVICE_ID: device_id,
             CONF_PLAYER_ENTITY_ID: user_input[CONF_PLAYER_ENTITY_ID],
@@ -230,7 +247,11 @@ class BoxSubentryFlow(_LumiboxSubentryFlow):
             CONF_MAX_VOLUME: int(user_input[CONF_MAX_VOLUME]),
             CONF_VOLUME_STEP: int(user_input[CONF_VOLUME_STEP]),
             CONF_DEFAULT_COLOR: _rgb(user_input.get(CONF_DEFAULT_COLOR)) or list(DEFAULT_BOX_COLOR),
+            CONF_SPOTIFY_ROUTE: user_input.get(CONF_SPOTIFY_ROUTE) or ROUTE_MUSIC_ASSISTANT,
         }
+        if sonos := user_input.get(CONF_SONOS_ENTITY_ID):
+            data[CONF_SONOS_ENTITY_ID] = sonos
+        return data
 
 
 class FigureSubentryFlow(_LumiboxSubentryFlow):

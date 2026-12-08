@@ -28,7 +28,9 @@
             "ma_username": "Music Assistant user",
             "max_volume": "Maximum volume",
             "volume_step": "Volume step",
-            "default_color": "Default color"
+            "default_color": "Default color",
+            "spotify_route": "Spotify route",
+            "sonos_entity_id": "Sonos speaker"
           },
           "data_description": {
             "name": "For example the child's name. Leave empty to use the device name.",
@@ -37,7 +39,9 @@
             "ma_username": "Music Assistant user of the child (for example anna). Their provider filter decides which Spotify account is used.",
             "max_volume": "Upper limit for volume changes from the box, in percent.",
             "volume_step": "Volume change per encoder detent, in percent.",
-            "default_color": "LED color for figures without their own color."
+            "default_color": "LED color for figures without their own color.",
+            "spotify_route": "How Spotify content is played. \"Music Assistant\" uses the Music Assistant user above. \"Sonos direct\" sends the content straight to the Sonos speaker.",
+            "sonos_entity_id": "Sonos speaker for the \"Sonos direct\" route. Sonos direct uses the default Spotify account of the Sonos system, so it is only suitable for one child box per Sonos system."
           }
         },
         "reconfigure": {
@@ -50,7 +54,9 @@
             "ma_username": "Music Assistant user",
             "max_volume": "Maximum volume",
             "volume_step": "Volume step",
-            "default_color": "Default color"
+            "default_color": "Default color",
+            "spotify_route": "Spotify route",
+            "sonos_entity_id": "Sonos speaker"
           },
           "data_description": {
             "name": "For example the child's name. Leave empty to use the device name.",
@@ -59,7 +65,9 @@
             "ma_username": "Music Assistant user of the child (for example anna). Their provider filter decides which Spotify account is used.",
             "max_volume": "Upper limit for volume changes from the box, in percent.",
             "volume_step": "Volume change per encoder detent, in percent.",
-            "default_color": "LED color for figures without their own color."
+            "default_color": "LED color for figures without their own color.",
+            "spotify_route": "How Spotify content is played. \"Music Assistant\" uses the Music Assistant user above. \"Sonos direct\" sends the content straight to the Sonos speaker.",
+            "sonos_entity_id": "Sonos speaker for the \"Sonos direct\" route. Sonos direct uses the default Spotify account of the Sonos system, so it is only suitable for one child box per Sonos system."
           }
         },
         "confirm_shared_user": {
@@ -69,7 +77,8 @@
       },
       "error": {
         "device_in_use": "This ESPHome device is already assigned to another box.",
-        "invalid_username": "Please enter a Music Assistant user name."
+        "invalid_username": "Please enter a Music Assistant user name.",
+        "sonos_entity_required": "Please choose a Sonos speaker for the route \"Sonos direct\"."
       },
       "abort": {
         "no_ma_players": "No Music Assistant player found. Set up Music Assistant first.",
@@ -134,6 +143,12 @@
     "mode": {
       "options": {
         "restart": "Start from the beginning"
+      }
+    },
+    "spotify_route": {
+      "options": {
+        "music_assistant": "Music Assistant",
+        "sonos": "Sonos direct"
       }
     }
   },

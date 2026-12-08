@@ -19,6 +19,8 @@ from custom_components.lumibox.const import (
     CONF_MEDIA_URI,
     CONF_MODE,
     CONF_PLAYER_ENTITY_ID,
+    CONF_SONOS_ENTITY_ID,
+    CONF_SPOTIFY_ROUTE,
     CONF_UID,
     CONF_VOLUME_STEP,
     DOMAIN,
@@ -85,6 +87,7 @@ async def test_add_box(hass, loaded_entry, esphome_device, ma_player):
         CONF_MAX_VOLUME: 40,
         CONF_VOLUME_STEP: 3,
         CONF_DEFAULT_COLOR: [128, 0, 255],
+        CONF_SPOTIFY_ROUTE: "music_assistant",
     }
     assert type(box.data[CONF_MAX_VOLUME]) is int
     assert type(box.data[CONF_VOLUME_STEP]) is int
@@ -193,6 +196,71 @@ async def test_reconfigure_box_keeps_own_device(hass, loaded_entry_with_box, esp
     assert box.data[CONF_MAX_VOLUME] == 60
     assert type(box.data[CONF_MAX_VOLUME]) is int
     assert box.data[CONF_VOLUME_STEP] == 2
+
+
+def _box_input(esphome_device, ma_player, **extra):
+    return {
+        CONF_ESPHOME_DEVICE_ID: esphome_device.id,
+        CONF_PLAYER_ENTITY_ID: ma_player.entity_id,
+        CONF_MA_USERNAME: "anna",
+        CONF_MAX_VOLUME: 40,
+        CONF_VOLUME_STEP: 3,
+        **extra,
+    }
+
+
+async def test_box_default_route_is_music_assistant(hass, loaded_entry, esphome_device, ma_player):
+    result = await _start(hass, loaded_entry, SUBENTRY_BOX)
+    result = await _configure(hass, result, _box_input(esphome_device, ma_player))
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    (box,) = _subentries(loaded_entry, SUBENTRY_BOX)
+    assert box.data[CONF_SPOTIFY_ROUTE] == "music_assistant"
+    assert CONF_SONOS_ENTITY_ID not in box.data
+
+
+async def test_box_sonos_route_requires_entity(hass, loaded_entry, esphome_device, ma_player):
+    result = await _start(hass, loaded_entry, SUBENTRY_BOX)
+    result = await _configure(
+        hass, result, _box_input(esphome_device, ma_player, **{CONF_SPOTIFY_ROUTE: "sonos"})
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {CONF_SONOS_ENTITY_ID: "sonos_entity_required"}
+    assert not _subentries(loaded_entry, SUBENTRY_BOX)
+
+
+async def test_box_sonos_route_saved(hass, loaded_entry, esphome_device, ma_player):
+    result = await _start(hass, loaded_entry, SUBENTRY_BOX)
+    result = await _configure(
+        hass,
+        result,
+        _box_input(
+            esphome_device,
+            ma_player,
+            **{CONF_SPOTIFY_ROUTE: "sonos", CONF_SONOS_ENTITY_ID: "media_player.buro_sonos"},
+        ),
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    (box,) = _subentries(loaded_entry, SUBENTRY_BOX)
+    assert box.data[CONF_SPOTIFY_ROUTE] == "sonos"
+    assert box.data[CONF_SONOS_ENTITY_ID] == "media_player.buro_sonos"
+
+
+async def test_box_reconfigure_keeps_route(hass, loaded_entry, esphome_device, ma_player):
+    result = await _start(hass, loaded_entry, SUBENTRY_BOX)
+    await _configure(
+        hass,
+        result,
+        _box_input(
+            esphome_device,
+            ma_player,
+            **{CONF_SPOTIFY_ROUTE: "sonos", CONF_SONOS_ENTITY_ID: "media_player.buro_sonos"},
+        ),
+    )
+    (box,) = _subentries(loaded_entry, SUBENTRY_BOX)
+    result = await _start(hass, loaded_entry, SUBENTRY_BOX, SOURCE_RECONFIGURE, box.subentry_id)
+    assert result["step_id"] == "reconfigure"
+    assert _suggested(result, CONF_SPOTIFY_ROUTE) == "sonos"
+    assert _suggested(result, CONF_SONOS_ENTITY_ID) == "media_player.buro_sonos"
 
 
 # --- Figur -------------------------------------------------------------------

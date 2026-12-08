@@ -28,7 +28,9 @@
             "ma_username": "Music-Assistant-Benutzer",
             "max_volume": "Maximale Lautstärke",
             "volume_step": "Lautstärke-Schritt",
-            "default_color": "Standardfarbe"
+            "default_color": "Standardfarbe",
+            "spotify_route": "Spotify-Weg",
+            "sonos_entity_id": "Sonos-Lautsprecher"
           },
           "data_description": {
             "name": "Zum Beispiel der Name des Kindes. Leer lassen, um den Gerätenamen zu verwenden.",
@@ -37,7 +39,9 @@
             "ma_username": "Music-Assistant-Benutzer des Kindes (z. B. anna). Sein Anbieterfilter bestimmt, welcher Spotify-Account verwendet wird.",
             "max_volume": "Obergrenze für Lautstärkeänderungen durch die Box, in Prozent.",
             "volume_step": "Lautstärkeänderung pro Encoder-Raste, in Prozent.",
-            "default_color": "LED-Farbe für Figuren ohne eigene Farbe."
+            "default_color": "LED-Farbe für Figuren ohne eigene Farbe.",
+            "spotify_route": "Wie Spotify-Inhalte abgespielt werden. „Music Assistant“ nutzt den Benutzer oben, „Sonos direkt“ schickt die Inhalte direkt an den Sonos-Lautsprecher.",
+            "sonos_entity_id": "Sonos-Lautsprecher für den Weg „Sonos direkt“. Sonos direkt nutzt den Standard-Spotify-Account der Sonos-Anlage, daher nur für eine Kinder-Box pro Sonos-Anlage geeignet."
           }
         },
         "reconfigure": {
@@ -50,7 +54,9 @@
             "ma_username": "Music-Assistant-Benutzer",
             "max_volume": "Maximale Lautstärke",
             "volume_step": "Lautstärke-Schritt",
-            "default_color": "Standardfarbe"
+            "default_color": "Standardfarbe",
+            "spotify_route": "Spotify-Weg",
+            "sonos_entity_id": "Sonos-Lautsprecher"
           },
           "data_description": {
             "name": "Zum Beispiel der Name des Kindes. Leer lassen, um den Gerätenamen zu verwenden.",
@@ -59,7 +65,9 @@
             "ma_username": "Music-Assistant-Benutzer des Kindes (z. B. anna). Sein Anbieterfilter bestimmt, welcher Spotify-Account verwendet wird.",
             "max_volume": "Obergrenze für Lautstärkeänderungen durch die Box, in Prozent.",
             "volume_step": "Lautstärkeänderung pro Encoder-Raste, in Prozent.",
-            "default_color": "LED-Farbe für Figuren ohne eigene Farbe."
+            "default_color": "LED-Farbe für Figuren ohne eigene Farbe.",
+            "spotify_route": "Wie Spotify-Inhalte abgespielt werden. „Music Assistant“ nutzt den Benutzer oben, „Sonos direkt“ schickt die Inhalte direkt an den Sonos-Lautsprecher.",
+            "sonos_entity_id": "Sonos-Lautsprecher für den Weg „Sonos direkt“. Sonos direkt nutzt den Standard-Spotify-Account der Sonos-Anlage, daher nur für eine Kinder-Box pro Sonos-Anlage geeignet."
           }
         },
         "confirm_shared_user": {
@@ -69,7 +77,8 @@
       },
       "error": {
         "device_in_use": "Dieses ESPHome-Gerät ist bereits einer anderen Box zugeordnet.",
-        "invalid_username": "Bitte einen Music-Assistant-Benutzernamen angeben."
+        "invalid_username": "Bitte einen Music-Assistant-Benutzernamen angeben.",
+        "sonos_entity_required": "Bitte einen Sonos-Lautsprecher für den Weg „Sonos direkt“ wählen."
       },
       "abort": {
         "no_ma_players": "Kein Music-Assistant-Player gefunden. Richte zuerst Music Assistant ein.",
@@ -134,6 +143,12 @@
     "mode": {
       "options": {
         "restart": "Von vorne starten"
+      }
+    },
+    "spotify_route": {
+      "options": {
+        "music_assistant": "Music Assistant",
+        "sonos": "Sonos direkt"
       }
     }
   },
