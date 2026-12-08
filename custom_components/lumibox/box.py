@@ -134,11 +134,11 @@ class BoxController:
         # Zählt tag_on-Ereignisse; eine Abnahme mit veraltetem Stand wird verworfen.
         self._tag_seq = 0
 
-        # Beobachtung des Players während PLAYING (Spec 6.5).
+        # Beobachtung des Players in PLAYING und ENDED (Spec 6.5).
         self._unsub_player: CALLBACK_TYPE | None = None
         self._cancel_grace: CALLBACK_TYPE | None = None
-        self._grace_task: asyncio.Task[None] | None = None
-        # Zählt Beobachtungen; ein Schonfrist-Ablauf mit veraltetem Stand wird verworfen.
+        self._watch_tasks: set[asyncio.Task[None]] = set()
+        # Zählt Zustandswechsel der Beobachtung; veraltete Abläufe werden verworfen.
         self._watch_seq = 0
 
     # --- Öffentliche Eigenschaften -------------------------------------
@@ -180,11 +180,10 @@ class BoxController:
 
     def _set(self, state: BoxState, figure: Figure | None) -> None:
         previous = self._state
-        if previous is BoxState.PLAYING and state is not BoxState.PLAYING:
-            self._stop_watching()
-        elif previous is not BoxState.PLAYING and state is BoxState.PLAYING:
-            self._start_watching()
+        # Zuerst setzen: Die Beobachtung prüft den neuen Zustand.
         self._state = state
+        if state is not previous:
+            self._update_watching(previous, state)
         self._current_figure = figure
         self._notify()
 
@@ -384,27 +383,51 @@ class BoxController:
             self._removal_task.cancel()
         self._removal_task = None
         self._stop_watching()
-        if self._grace_task is not None and not self._grace_task.done():
-            self._grace_task.cancel()
-        self._grace_task = None
+        for task in list(self._watch_tasks):
+            task.cancel()
+        self._watch_tasks.clear()
 
     # --- Ende der Wiedergabe (Spec 6.5) ----------------------------------
 
+    def _update_watching(self, previous: BoxState, state: BoxState) -> None:
+        """Beobachtung beim Zustandswechsel an- oder abmelden.
+
+        Beobachtet wird in ``PLAYING`` und ``ENDED``. Jeder Wechsel entwertet
+        wartende Abläufe; die Abmeldung erfolgt erst beim Verlassen beider Zustände.
+        """
+        watched = (BoxState.PLAYING, BoxState.ENDED)
+        if state not in watched:
+            if previous in watched:
+                self._stop_watching()
+            return
+        self._watch_seq += 1
+        self._cancel_grace_timer()
+        if self._unsub_player is None:
+            self._start_watching()
+
     def _start_watching(self) -> None:
-        """Entität des aktiven Wegs beobachten. Startet bewusst keinen Timer."""
-        self._stop_watching()
+        """Entität des aktiven Wegs beobachten.
+
+        Meldet sie beim Anmelden nicht ``playing`` (oder fehlt sie), läuft die
+        Schonfrist sofort; sonst startet sie erst mit einem Zustandswechsel.
+        """
         entity_id = self._player.active_entity_id()
         if entity_id is None:
             return
         self._unsub_player = async_track_state_change_event(
             self._hass, [entity_id], self._player_state_changed
         )
+        current = self._hass.states.get(entity_id)
+        if self._state is BoxState.PLAYING and (
+            current is None or current.state != STATE_PLAYING
+        ):
+            self._start_grace_timer()
 
     def _stop_watching(self) -> None:
         """Beobachtung abmelden und Schonfrist abbrechen.
 
-        Ein bereits gestarteter Ablauf der Schonfrist wird über ``_watch_seq`` entwertet
-        (nicht abgebrochen, da er selbst über ``_set`` hierher gelangt).
+        Bereits gestartete Abläufe werden über ``_watch_seq`` entwertet (nicht
+        abgebrochen, da sie selbst über ``_set`` hierher gelangen).
         """
         self._watch_seq += 1
         if self._unsub_player is not None:
@@ -412,29 +435,47 @@ class BoxController:
             self._unsub_player = None
         self._cancel_grace_timer()
 
-    def _cancel_grace_timer(self) -> None:
-        if self._cancel_grace is not None:
-            self._cancel_grace()
-        self._cancel_grace = None
-
-    @callback
-    def _player_state_changed(self, event: Event[EventStateChangedData]) -> None:
-        new_state = event.data["new_state"]
-        if new_state is not None and new_state.state == STATE_PLAYING:
-            self._cancel_grace_timer()
-            return
+    def _start_grace_timer(self) -> None:
         if self._cancel_grace is None:
             self._cancel_grace = async_call_later(
                 self._hass, ENDED_GRACE_S, self._grace_elapsed
             )
 
+    def _cancel_grace_timer(self) -> None:
+        if self._cancel_grace is not None:
+            self._cancel_grace()
+        self._cancel_grace = None
+
+    def _spawn_watch_task(self, coro: Any, name: str) -> None:
+        task = self._hass.async_create_task(coro, f"lumibox {name} {self._config.name}")
+        self._watch_tasks.add(task)
+        task.add_done_callback(self._watch_tasks.discard)
+
+    @callback
+    def _player_state_changed(self, event: Event[EventStateChangedData]) -> None:
+        new_state = event.data["new_state"]
+        playing = new_state is not None and new_state.state == STATE_PLAYING
+        if self._state is BoxState.ENDED:
+            if playing:
+                # Der Lautsprecher spielt wieder (App, MA nach Stall): zurück nach PLAYING.
+                self._spawn_watch_task(self._resume_after_end(self._watch_seq), "spielt wieder")
+            return
+        if playing:
+            self._cancel_grace_timer()
+        else:
+            self._start_grace_timer()
+
     @callback
     def _grace_elapsed(self, _now: datetime) -> None:
         self._cancel_grace = None
-        self._grace_task = self._hass.async_create_task(
-            self._end_after_grace(self._watch_seq),
-            f"lumibox Ende {self._config.name}",
-        )
+        self._spawn_watch_task(self._end_after_grace(self._watch_seq), "Ende")
+
+    def _entity_playing(self) -> tuple[bool, str | None]:
+        """Ob die Entität des aktiven Wegs ``playing`` meldet, und ihr Zustand."""
+        entity_id = self._player.active_entity_id()
+        state = self._hass.states.get(entity_id) if entity_id else None
+        value = state.state if state is not None else None
+        return value == STATE_PLAYING, value
 
     async def _end_after_grace(self, seq: int) -> None:
         """Schonfrist abgelaufen: Wiedergabe als beendet werten, serialisiert über den Lock."""
@@ -442,21 +483,34 @@ class BoxController:
             if seq != self._watch_seq or self._state is not BoxState.PLAYING:
                 # Inzwischen PLAYING verlassen (oder neu betreten): überholt.
                 return
-            entity_id = self._player.active_entity_id()
-            state = self._hass.states.get(entity_id) if entity_id else None
-            if state is not None and state.state == STATE_PLAYING:
+            playing, value = self._entity_playing()
+            if playing:
                 return
             figure = self._current_figure
             _LOGGER.debug(
                 "Box %s: Wiedergabe von %s beendet (Player %s)",
                 self._config.name,
                 figure.name if figure else None,
-                state.state if state else None,
+                value,
             )
             await self._led.show(LED_PAUSED)
             self._snapshot_at_removal = None
             self._paused_at = None
             self._set(BoxState.ENDED, figure)
+
+    async def _resume_after_end(self, seq: int) -> None:
+        """Player spielt nach dem Ende wieder: zurück nach PLAYING, unter dem Lock."""
+        async with self._lock:
+            figure = self._current_figure
+            if seq != self._watch_seq or self._state is not BoxState.ENDED or figure is None:
+                return
+            if not self._entity_playing()[0]:
+                return
+            _LOGGER.debug(
+                "Box %s: Player spielt %s nach dem Ende wieder", self._config.name, figure.name
+            )
+            await self._led.show(LED_PLAYING, color=self._color_for(figure))
+            self._set(BoxState.PLAYING, figure)
 
     # --- Interna --------------------------------------------------------
 
@@ -498,10 +552,7 @@ class BoxController:
             await self._led.show(LED_OFF)
             return
         if self._state is BoxState.ENDED:
-            # Wiedergabe ist schon zu Ende: keine Pause, LED bleibt aus (Spec 6.5).
-            self._last_figure = figure
-            await self._led.show(LED_OFF)
-            self._set(BoxState.IDLE, None)
+            await self._finish_removal_after_end(figure)
             return
         try:
             snapshot = self._player.snapshot()
@@ -527,6 +578,36 @@ class BoxController:
             return
         self._remember_pause(self._token_for_resume(snapshot.resume_token))
         self._last_figure = figure
+        await self._led.show(LED_PAUSED)
+        self._set(BoxState.REMOVED, None)
+
+    async def _finish_removal_after_end(self, figure: Figure) -> None:
+        """Abnahme in ENDED; Aufrufer hält den Lock (Spec 6.5).
+
+        Normalerweise ist nichts anzuhalten: keine Pause, LED bleibt aus. Spielt der
+        Player doch wieder (ohne dass ein Zustandsereignis ankam), wird er wie bei
+        einer normalen Abnahme angehalten.
+        """
+        self._last_figure = figure
+        snapshot = self._player.snapshot()
+        if snapshot.state != STATE_PLAYING:
+            await self._led.show(LED_OFF)
+            self._set(BoxState.IDLE, None)
+            return
+        try:
+            await self._player.pause()
+        except PlayerError as err:
+            _LOGGER.warning(
+                "Box %s: Pause nach Abnehmen von %s fehlgeschlagen: %s",
+                self._config.name,
+                figure.name,
+                err,
+            )
+            self._snapshot_at_removal = None
+            await self._led.show(LED_OFF)
+            self._set(BoxState.IDLE, None)
+            return
+        self._remember_pause(snapshot.resume_token)
         await self._led.show(LED_PAUSED)
         self._set(BoxState.REMOVED, None)
 

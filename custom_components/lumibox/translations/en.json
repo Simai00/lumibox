@@ -41,7 +41,7 @@
             "volume_step": "Volume change per encoder detent, in percent.",
             "default_color": "LED color for figures without their own color.",
             "spotify_route": "How Spotify content is played. \"Music Assistant\" uses the Music Assistant user above. \"Sonos direct\" sends the content straight to the Sonos speaker.",
-            "sonos_entity_id": "Sonos speaker for the \"Sonos direct\" route. Sonos direct uses the default Spotify account of the Sonos system, so it is only suitable for one child box per Sonos system."
+            "sonos_entity_id": "Sonos speaker for the \"Sonos direct\" route. Must be the same physical speaker as the Music Assistant player. Sonos direct uses the default Spotify account of the Sonos system, so it is only suitable for one child box per Sonos system."
           }
         },
         "reconfigure": {
@@ -67,7 +67,7 @@
             "volume_step": "Volume change per encoder detent, in percent.",
             "default_color": "LED color for figures without their own color.",
             "spotify_route": "How Spotify content is played. \"Music Assistant\" uses the Music Assistant user above. \"Sonos direct\" sends the content straight to the Sonos speaker.",
-            "sonos_entity_id": "Sonos speaker for the \"Sonos direct\" route. Sonos direct uses the default Spotify account of the Sonos system, so it is only suitable for one child box per Sonos system."
+            "sonos_entity_id": "Sonos speaker for the \"Sonos direct\" route. Must be the same physical speaker as the Music Assistant player. Sonos direct uses the default Spotify account of the Sonos system, so it is only suitable for one child box per Sonos system."
           }
         },
         "confirm_shared_user": {

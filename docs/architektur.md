@@ -29,7 +29,7 @@ Wie die Teile von Lumibox zusammenspielen. Für Bedienung, Installation und Upda
 
 **Grundprinzip:** Die Box ist „dumm“. Sie meldet Ereignisse und zeigt LED-Zustände an. Logik und Figurendaten liegen in der Integration. Neue Figuren oder geändertes Verhalten brauchen kein Neu-Flashen.
 
-**Figuren sind eine gemeinsame Bibliothek:** Jede Figur spielt auf jeder Box, immer auf dem Lautsprecher der Box, auf der sie liegt, und über den Spotify-Account des Kindes dieser Box.
+**Figuren sind eine gemeinsame Bibliothek:** Jede Figur spielt auf jeder Box, immer auf dem Lautsprecher der Box, auf der sie liegt. Spotify-Figuren laufen auf dem Weg Music Assistant über den Spotify-Account des Kindes dieser Box, auf dem Weg Sonos direkt über den Standard-Spotify-Account der Sonos-Anlage. Lokale Inhalte brauchen kein Spotify.
 
 ## Firmware (`esphome/lumibox.yaml`)
 
@@ -93,7 +93,7 @@ Die Box zeigt ihre Zustände selbst an, auch ohne Home Assistant. Diese Muster k
 
 ### Datenmodell
 
-**Subentry `box`:** `name`, `esphome_device_id`, `player_entity_id` (Music-Assistant-Player), `ma_username` (MA-Benutzer des Kindes; dessen Anbieterfilter erlaubt nur den Spotify-Account dieses Kindes), `max_volume` (Default 40 %), `volume_step` (Default 3 %), `default_color` (Default Lila `[128, 0, 255]`), `spotify_route` (`music_assistant` oder `sonos`, Default `music_assistant`), optional `sonos_entity_id` (Sonos-Lautsprecher, Pflicht bei Route `sonos`).
+**Subentry `box`:** `name`, `esphome_device_id`, `player_entity_id` (Music-Assistant-Player), `ma_username` (MA-Benutzer des Kindes; dessen Anbieterfilter erlaubt nur den Spotify-Account dieses Kindes), `max_volume` (Default 40 %), `volume_step` (Default 3 %), `default_color` (Default Lila `[128, 0, 255]`), `spotify_route` (`music_assistant` oder `sonos`, Default `music_assistant`), optional `sonos_entity_id` (Sonos-Lautsprecher, Pflicht bei Route `sonos`; derselbe physische Lautsprecher wie `player_entity_id`).
 
 **Subentry `figure`:** `name`, `uid` (normalisiert: Grossbuchstaben ohne Trennzeichen), `source` (`spotify` oder `local`, fehlt bei älteren Figuren und gilt dann als `spotify`), optional `color`. Bei `spotify`: `media_uri` (normalisiert als `spotify:{typ}:{id}`). Bei `local`: `media_content_id` und `media_content_type` aus dem Medienbrowser (Music-Assistant-URI wie `library://album/12` oder `media-source://…`). Beim Bearbeiten ersetzt die neue Quelle die Medienfelder vollständig.
 
@@ -134,7 +134,13 @@ Pro Box gibt es einen Binary-Sensor „Verbunden“. Er ist an, solange das ESPH
   - Unbekannte Figur: Sensor „letzter unbekannter Tag“, Benachrichtigung mit UID, LED `unknown`.
 - **Figur abnehmen:** 1 s Entprellung, dann Pause. Die Box merkt sich den laufenden Titel und den Zeitpunkt.
 - **Dieselbe Figur innerhalb von 30 Minuten wieder auflegen:** weiter ab dem gemerkten Titel (`start_item`). Scheitert das, einmal von vorn. `media_player.media_play` wird bewusst nicht verwendet, weil es mit Music Assistant nach einer Pause nicht zuverlässig weiterspielt.
-- **Ende der Wiedergabe (Zustand `ENDED`):** Während `PLAYING` beobachtet die Box die Entität des aktiven Wegs. Meldet sie nach einem Zustandswechsel länger als 15 s (`ENDED_GRACE_S`) nicht `playing` (Album zu Ende, Abbruch), gilt die Wiedergabe als beendet: LED `paused`, der gemerkte Titel wird verworfen, die Figur bleibt aktuelle Figur. Die Schonfrist überbrückt Titelwechsel und Puffern; das Anmelden allein startet sie nicht. In `ENDED` tun Play/Pause, Weiter und Zurück nichts, die Lautstärke geht weiter. Neu starten nur durch Abheben und wieder Auflegen: Abheben schickt keine Pause, LED `off`, Zustand `IDLE`; beim Auflegen startet die Figur von vorn. Bei Pause per Taster (`PAUSED_BY_BOX`) wird nicht beobachtet.
+- **Ende der Wiedergabe (Zustand `ENDED`):** In `PLAYING` und `ENDED` beobachtet die Box die Entität des aktiven Wegs.
+  - Meldet die Entität länger als 15 s (`ENDED_GRACE_S`) nicht `playing` (Album zu Ende, Abbruch), gilt die Wiedergabe als beendet. Die Frist läuft ab dem Anmelden, falls die Entität dann nicht `playing` meldet, sonst ab dem nächsten Zustandswechsel. Sie überbrückt Titelwechsel, Puffern und einen langsamen Start.
+  - Bei Ende: LED `paused`, der gemerkte Titel wird verworfen, die Figur bleibt aktuelle Figur.
+  - In `ENDED` tun Play/Pause, Weiter und Zurück nichts, die Lautstärke geht weiter.
+  - Meldet die Entität in `ENDED` wieder `playing` (Fortsetzen per App, Music Assistant nach einem Abbruch), kehrt die Box nach `PLAYING` zurück: LED `playing` in der Figurfarbe, Taster wieder aktiv.
+  - Neu starten nur durch Abheben und wieder Auflegen. Abheben schickt keine Pause, LED `off`, Zustand `IDLE`; beim Auflegen startet die Figur von vorn. Spielt der Player beim Abheben laut Snapshot doch, wird er wie bei einer normalen Abnahme angehalten (bei einem Fehler LED `off`, `IDLE`).
+  - Bei Pause per Taster (`PAUSED_BY_BOX`) wird nicht beobachtet.
 - **Encoder:** Lautstärke in Schritten von `volume_step`, nie über `max_volume`. Die LED zeigt den Pegel relativ zum Maximum.
 - **Taster:** Play/Pause (LED `hold`), vorheriger/nächster Titel. Ohne Figur werden Taster und Encoder ignoriert.
 - **Fehler** (Player nicht verfügbar, Service-Fehler): LED `error`, Warnung im Log.

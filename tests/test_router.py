@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+
 import pytest
 from pytest_homeassistant_custom_component.common import async_mock_service
 
@@ -50,6 +52,14 @@ async def test_sonos_cannot_play_falls_back_to_ma():
     await router.play(SHOW)
     assert ma.calls == [("play", SHOW.content_id, None)]
     assert sonos.calls == []
+
+
+async def test_fallback_to_ma_is_logged(caplog):
+    router, _ma, _sonos = _router("sonos")
+    with caplog.at_level(logging.DEBUG, logger="custom_components.lumibox.playback.router"):
+        await router.play(SHOW)
+    assert "sonos" in caplog.text
+    assert SHOW.content_id in caplog.text
 
 
 async def test_unavailable_sonos_raises_without_ma_call():

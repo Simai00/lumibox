@@ -53,6 +53,13 @@ class MediaRouter:
         preferred = self._backends.get(self._route)
         if preferred is not None and preferred.can_play(media):
             return preferred
+        if preferred is not None and self._route != ROUTE_MUSIC_ASSISTANT:
+            _LOGGER.debug(
+                "Weg %s kann %s (%s) nicht spielen, Rückfall auf Music Assistant",
+                self._route,
+                media.content_id,
+                media.content_type,
+            )
         return self._backends[ROUTE_MUSIC_ASSISTANT]
 
     def _current(self) -> PlaybackBackend:

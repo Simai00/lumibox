@@ -28,6 +28,7 @@ async def _set_player(hass, state: str) -> None:
 async def _ended(hass, box, freezer) -> None:
     """Bobo spielt, der Player meldet länger als die Schonfrist ``idle``."""
     await box.ctrl.tag_on(BOBO.uid)
+    box.player.state = "idle"
     await _set_player(hass, "idle")
     await _advance(hass, freezer, 16)
     assert box.ctrl.state is BoxState.ENDED
@@ -56,11 +57,28 @@ async def test_short_idle_during_track_change_keeps_playing(hass, box, freezer):
     assert box.led.shows == shows
 
 
-async def test_subscribing_does_not_start_timer(hass, box, freezer):
-    # Langsamer Start: Der Player meldet noch nicht ``playing``, ändert sich aber nicht.
-    hass.states.async_set(ENTITY, "idle")
+async def test_subscribing_while_playing_does_not_start_timer(hass, box, freezer):
+    hass.states.async_set(ENTITY, "playing")
     await box.ctrl.tag_on(BOBO.uid)
     await _advance(hass, freezer, 60)
+    assert box.ctrl.state is BoxState.PLAYING
+
+
+async def test_subscribing_while_idle_ends_without_further_events(hass, box, freezer):
+    hass.states.async_set(ENTITY, "idle")
+    await box.ctrl.tag_on(BOBO.uid)
+    await _advance(hass, freezer, 14)
+    assert box.ctrl.state is BoxState.PLAYING
+    await _advance(hass, freezer, 2)
+    assert box.ctrl.state is BoxState.ENDED
+
+
+async def test_slow_start_within_grace_keeps_playing(hass, box, freezer):
+    hass.states.async_set(ENTITY, "idle")
+    await box.ctrl.tag_on(BOBO.uid)
+    await _advance(hass, freezer, 5)
+    await _set_player(hass, "playing")
+    await _advance(hass, freezer, 30)
     assert box.ctrl.state is BoxState.PLAYING
 
 
@@ -134,6 +152,7 @@ async def test_removal_before_grace_expiry_pauses_normally(hass, box, freezer):
 
 async def test_grace_expiry_during_removal_debounce(hass, box, freezer):
     await box.ctrl.tag_on(BOBO.uid)
+    box.player.state = "idle"
     await _set_player(hass, "idle")
     await _advance(hass, freezer, 14.5)
     await box.ctrl.tag_off(BOBO.uid)
@@ -154,3 +173,65 @@ async def test_shutdown_stops_watching(hass, box, freezer):
     await _set_player(hass, "paused")
     await _advance(hass, freezer, 20)
     assert box.ctrl.state is BoxState.PLAYING
+
+
+async def test_playing_again_after_end_returns_to_playing(hass, box, freezer):
+    await _ended(hass, box, freezer)
+    box.player.state = "playing"
+    await _set_player(hass, "playing")
+    assert box.ctrl.state is BoxState.PLAYING
+    assert box.ctrl.current_figure == BOBO
+    assert box.led.shows[-1] == ("playing", 0, (128, 0, 255))
+    box.player.calls.clear()
+    await box.ctrl.play_pause()
+    assert box.player.calls == [("pause",)]
+    assert box.ctrl.state is BoxState.PAUSED_BY_BOX
+
+
+async def test_playing_again_after_end_is_watched_again(hass, box, freezer):
+    await _ended(hass, box, freezer)
+    await _set_player(hass, "playing")
+    assert box.ctrl.state is BoxState.PLAYING
+    await _set_player(hass, "idle")
+    await _advance(hass, freezer, 16)
+    assert box.ctrl.state is BoxState.ENDED
+
+
+async def test_playing_again_after_end_then_lift_pauses(hass, box, freezer):
+    await _ended(hass, box, freezer)
+    box.player.state = "playing"
+    await _set_player(hass, "playing")
+    box.player.calls.clear()
+    await box.ctrl.tag_off(BOBO.uid)
+    await _advance(hass, freezer, 1.1)
+    assert box.player.calls == [("pause",)]
+    assert box.ctrl.state is BoxState.REMOVED
+
+
+async def test_lift_when_ended_pauses_if_player_plays(hass, box, freezer):
+    # Ohne Zustandsereignis: Der Player spielt laut Snapshot doch wieder.
+    await _ended(hass, box, freezer)
+    box.player.state = "playing"
+    box.player.calls.clear()
+    await box.ctrl.tag_off(BOBO.uid)
+    await _advance(hass, freezer, 1.1)
+    assert box.player.calls == [("pause",)]
+    assert box.ctrl.state is not BoxState.ENDED
+
+
+async def test_lift_when_ended_pause_fails_goes_idle_with_led_off(hass, box, freezer):
+    await _ended(hass, box, freezer)
+    box.player.state = "playing"
+    box.player.available = True
+    box.led.shows.clear()
+
+    async def failing_pause() -> None:
+        from custom_components.lumibox.playback import PlayerError
+
+        raise PlayerError("weg")
+
+    box.player.pause = failing_pause
+    await box.ctrl.tag_off(BOBO.uid)
+    await _advance(hass, freezer, 1.1)
+    assert box.led.shows == [("off", 0)]
+    assert box.ctrl.state is BoxState.IDLE

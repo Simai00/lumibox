@@ -41,7 +41,7 @@
             "volume_step": "Lautstärkeänderung pro Encoder-Raste, in Prozent.",
             "default_color": "LED-Farbe für Figuren ohne eigene Farbe.",
             "spotify_route": "Wie Spotify-Inhalte abgespielt werden. „Music Assistant“ nutzt den Benutzer oben, „Sonos direkt“ schickt die Inhalte direkt an den Sonos-Lautsprecher.",
-            "sonos_entity_id": "Sonos-Lautsprecher für den Weg „Sonos direkt“. Sonos direkt nutzt den Standard-Spotify-Account der Sonos-Anlage, daher nur für eine Kinder-Box pro Sonos-Anlage geeignet."
+            "sonos_entity_id": "Sonos-Lautsprecher für den Weg „Sonos direkt“. Muss derselbe physische Lautsprecher sein wie der Music-Assistant-Player. Sonos direkt nutzt den Standard-Spotify-Account der Sonos-Anlage, daher nur für eine Kinder-Box pro Sonos-Anlage geeignet."
           }
         },
         "reconfigure": {
@@ -67,7 +67,7 @@
             "volume_step": "Lautstärkeänderung pro Encoder-Raste, in Prozent.",
             "default_color": "LED-Farbe für Figuren ohne eigene Farbe.",
             "spotify_route": "Wie Spotify-Inhalte abgespielt werden. „Music Assistant“ nutzt den Benutzer oben, „Sonos direkt“ schickt die Inhalte direkt an den Sonos-Lautsprecher.",
-            "sonos_entity_id": "Sonos-Lautsprecher für den Weg „Sonos direkt“. Sonos direkt nutzt den Standard-Spotify-Account der Sonos-Anlage, daher nur für eine Kinder-Box pro Sonos-Anlage geeignet."
+            "sonos_entity_id": "Sonos-Lautsprecher für den Weg „Sonos direkt“. Muss derselbe physische Lautsprecher sein wie der Music-Assistant-Player. Sonos direkt nutzt den Standard-Spotify-Account der Sonos-Anlage, daher nur für eine Kinder-Box pro Sonos-Anlage geeignet."
           }
         },
         "confirm_shared_user": {

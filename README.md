@@ -119,15 +119,15 @@ Der Marketplace (ehemals HACS) zeigt ein verfügbares Update an. Dort "Aktualisi
    Optional wählst du den **Spotify-Weg** (Music Assistant oder Sonos direkt) und den Sonos-Lautsprecher, siehe Wiedergabewege.
 3. **Figur hinzufügen:** Zuerst die Quelle wählen: **Spotify-Link** oder **Lokaler Inhalt**. Dann Name, UID des Tags und Spotify-Link (Album, Playlist, Titel, Künstler, Podcast, Folge oder Hörbuch; `https://open.spotify.com/...` oder `spotify:...`). Bei „Lokaler Inhalt“ stattdessen den Inhalt im Medienbrowser wählen. Optional eine **Farbe**: In dieser Farbe dreht der Spinner im LED-Ring, solange die Figur spielt. Ohne eigene Farbe gilt die Standardfarbe der Box.
 
-**Figuren anlernen:** Eine unbekannte Figur auf eine Box legen. Die Box blinkt rot und Home Assistant zeigt eine Benachrichtigung mit der UID. Dann bei "Lumibox" "Figur hinzufügen" wählen: Die UID ist bereits eingetragen, es fehlen nur Name und Spotify-Link. Nach dem Speichern die Figur einmal abheben und wieder auflegen, damit sie zu spielen beginnt.
+**Figuren anlernen:** Eine unbekannte Figur auf eine Box legen. Die Box blinkt rot und Home Assistant zeigt eine Benachrichtigung mit der UID. Dann bei "Lumibox" "Figur hinzufügen" wählen und **Spotify-Link** oder **Lokaler Inhalt** auswählen: Die UID ist bereits eingetragen, es fehlen nur der Name und der Link bzw. der Inhalt aus dem Medienbrowser. Nach dem Speichern die Figur einmal abheben und wieder auflegen, damit sie zu spielen beginnt.
 
 ## Wiedergabewege
 
 Pro Box legst du fest, wie Spotify abgespielt wird. Lokale Dateien laufen immer über Music Assistant.
 
-- **Sonos direkt:** Die Sonos-Integration in Home Assistant muss aktiviert sein (falls sie auf „ignoriert“ steht, wieder aktivieren). In der Box den Sonos-Lautsprecher wählen und den Spotify-Weg „Sonos direkt“ einstellen.
+- **Sonos direkt:** Die Sonos-Integration in Home Assistant muss aktiviert sein (falls sie auf „ignoriert“ steht, wieder aktivieren). In der Box den Sonos-Lautsprecher wählen und den Spotify-Weg „Sonos direkt“ einstellen. Der Sonos-Lautsprecher muss derselbe physische Lautsprecher sein wie der Music-Assistant-Player der Box.
 - **Account-Hinweis:** Sonos spielt mit dem Standard-Spotify-Account des Sonos-Systems. Deshalb gibt es höchstens eine Kinder-Box pro Sonos-Anlage. Eltern spielen per Spotify Connect.
-- **Lokale Dateien:** In Music Assistant den Anbieter „Dateisystem“ einbinden (lokaler Ordner oder SMB). Bei der Figur „Lokaler Inhalt“ wählen und den Inhalt über den Medienbrowser aussuchen. Fortsetzen ist titelgenau. Hörspiele beim Rippen daher in Kapitel teilen.
+- **Lokale Dateien:** In Music Assistant den Anbieter „Dateisystem“ einbinden (lokaler Ordner oder SMB). Bei der Figur „Lokaler Inhalt“ wählen und den Inhalt über den Medienbrowser aussuchen. Fortsetzen ist höchstens titelgenau. Bei Medienquellen (`media-source://…`) und eventuell bei lokalen Alben startet die Figur von vorn. Hörspiele beim Rippen daher in Kapitel teilen.
 
 ## Was die LED an der Box zeigt
 
