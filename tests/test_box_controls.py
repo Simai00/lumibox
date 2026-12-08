@@ -66,7 +66,7 @@ async def test_play_pause_resume_falls_back_to_restart(hass, box):
     await _playing(box)
     await box.ctrl.play_pause()
     box.player.calls.clear()
-    box.player.fail_start_item = True
+    box.player.fail_resume = True
     await box.ctrl.play_pause()
     assert box.player.calls == [("play", BOBO_URI)]
     assert box.ctrl.state is BoxState.PLAYING

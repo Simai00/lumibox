@@ -31,7 +31,7 @@ from .const import (
 from .firmware import async_delete_all_issues, async_setup_firmware_checks
 from .led import LedAdapter
 from .library import FigureLibrary, parse_rgb
-from .player import PlayerAdapter
+from .playback.music_assistant import MusicAssistantBackend
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -91,7 +91,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: LumiboxConfigEntry) -> b
             hass,
             config,
             library,
-            PlayerAdapter(hass, config.player_entity_id, config.ma_username),
+            MusicAssistantBackend(hass, config.player_entity_id, config.ma_username),
             LedAdapter(hass, config.esphome_device_id),
             on_unknown_tag=_on_unknown_tag,
         )

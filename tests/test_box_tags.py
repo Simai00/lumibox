@@ -122,7 +122,7 @@ async def test_same_figure_restarts_after_30_minutes(hass, box, freezer):
 
 async def test_resume_falls_back_to_restart_if_start_item_fails(hass, box):
     await _removed_while_on_track(hass, box)
-    box.player.fail_start_item = True
+    box.player.fail_resume = True
     await box.ctrl.tag_on("04A1B2C3")
     assert box.player.calls == [("play", BOBO_URI)]
     assert box.led.shows == [("loading", 0), ("playing", 0, (128, 0, 255))]

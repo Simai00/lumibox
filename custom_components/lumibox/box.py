@@ -29,10 +29,10 @@ from .const import (
     RESUME_MAX_AGE_S,
 )
 from .library import Figure, FigureLibrary, MediaRef, normalize_uid
-from .player import PlayerError
+from .playback import PlayerError
 
 if TYPE_CHECKING:
-    from .player import PlayerSnapshot
+    from .playback import PlayerSnapshot
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -40,12 +40,12 @@ STATE_PLAYING = "playing"
 
 
 class Player(Protocol):
-    """Schnittstelle von PlayerAdapter, die der Controller nutzt."""
+    """Schnittstelle eines Wiedergabewegs, die der Controller nutzt."""
 
     def is_available(self) -> bool: ...
     def snapshot(self) -> PlayerSnapshot: ...
     def get_volume(self) -> float | None: ...
-    async def play(self, media: MediaRef, start_item: str | None = None) -> None: ...
+    async def play(self, media: MediaRef, resume_token: str | None = None) -> None: ...
     async def pause(self) -> None: ...
     async def next_track(self) -> None: ...
     async def previous_track(self) -> None: ...
@@ -107,7 +107,7 @@ class BoxController:
         self._state = BoxState.IDLE
         self._current_figure: Figure | None = None
         self._last_figure: Figure | None = None
-        # media_content_id (aktueller Titel) und Zeitpunkt der letzten Pause durch die Box.
+        # Resume-Token (aktueller Titel) und Zeitpunkt der letzten Pause durch die Box.
         self._snapshot_at_removal: str | None = None
         self._paused_at: datetime | None = None
         self._last_unknown_uid: str | None = None
@@ -290,9 +290,9 @@ class BoxController:
             figure = self._current_figure
             try:
                 if self._state is BoxState.PLAYING:
-                    content_id = self._player.snapshot().media_content_id
+                    token = self._player.snapshot().resume_token
                     await self._player.pause()
-                    self._remember_pause(content_id)
+                    self._remember_pause(token)
                     await self._led.show(LED_HOLD)
                     self._set(BoxState.PAUSED_BY_BOX, figure)
                 else:
@@ -409,7 +409,7 @@ class BoxController:
             await self._led.show(LED_ERROR)
             self._set(BoxState.IDLE, None)
             return
-        self._remember_pause(self._content_id_for_resume(snapshot.media_content_id))
+        self._remember_pause(self._token_for_resume(snapshot.resume_token))
         self._last_figure = figure
         await self._led.show(LED_PAUSED)
         self._set(BoxState.REMOVED, None)
@@ -440,9 +440,7 @@ class BoxController:
         """Aktive Figur anhalten und für ein späteres Fortsetzen merken; Aufrufer hält den Lock."""
         if self._state is BoxState.PAUSED_BY_BOX:
             self._last_figure = figure
-            self._remember_pause(
-                self._content_id_for_resume(self._player.snapshot().media_content_id)
-            )
+            self._remember_pause(self._token_for_resume(self._player.snapshot().resume_token))
             return
         self._last_figure = figure
         self._snapshot_at_removal = None
@@ -454,14 +452,14 @@ class BoxController:
                 "Box %s: Pause von %s fehlgeschlagen: %s", self._config.name, figure.name, err
             )
             return
-        self._remember_pause(snapshot.media_content_id)
+        self._remember_pause(snapshot.resume_token)
 
-    def _remember_pause(self, content_id: str | None) -> None:
+    def _remember_pause(self, token: str | None) -> None:
         """Titel und Zeitpunkt einer Pause durch die Box merken (Spec 6.2)."""
-        self._snapshot_at_removal = content_id
+        self._snapshot_at_removal = token
         self._paused_at = dt_util.utcnow()
 
-    def _content_id_for_resume(self, current: str | None) -> str | None:
+    def _token_for_resume(self, current: str | None) -> str | None:
         """Nach einer Pause per Taster den damals gemerkten Titel behalten.
 
         Music Assistant setzt einen pausierten Player nach kurzer Zeit auf ``idle``
@@ -484,27 +482,27 @@ class BoxController:
             return None
         return self._snapshot_at_removal
 
-    async def _play_figure(self, figure: Figure, start_item: str | None) -> None:
-        """Figur abspielen, mit ``start_item`` ab dem gemerkten Titel.
+    async def _play_figure(self, figure: Figure, resume_token: str | None) -> None:
+        """Figur abspielen, mit ``resume_token`` ab dem gemerkten Titel.
 
         Fortsetzen geht über ``play_media`` statt ``media_play``, weil Letzteres mit
         Music Assistant und Sonos nicht zuverlässig weiterspielt. Scheitert der Start
         beim gemerkten Titel, wird die Figur einmal von vorn gestartet.
         """
-        if start_item is None:
+        if resume_token is None:
             _LOGGER.debug("Box %s: Neustart von %s", self._config.name, figure.name)
             await self._player.play(figure.media)
             return
         _LOGGER.debug(
-            "Box %s: Fortsetzen von %s ab %s", self._config.name, figure.name, start_item
+            "Box %s: Fortsetzen von %s ab %s", self._config.name, figure.name, resume_token
         )
         try:
-            await self._player.play(figure.media, start_item=start_item)
+            await self._player.play(figure.media, resume_token=resume_token)
         except PlayerError as err:
             _LOGGER.debug(
                 "Box %s: Fortsetzen ab %s fehlgeschlagen (%s), Neustart von %s",
                 self._config.name,
-                start_item,
+                resume_token,
                 err,
                 figure.name,
             )
@@ -524,11 +522,11 @@ class BoxController:
                 self._snapshot_at_removal,
                 self._last_figure.name if self._last_figure else None,
             )
-            start_item = self._resume_item(figure)
+            resume_token = self._resume_item(figure)
             self._set(BoxState.LOADING, figure)
             await self._led.show(LED_LOADING)
             await self._cap_volume()
-            await self._play_figure(figure, start_item)
+            await self._play_figure(figure, resume_token)
         except PlayerError as err:
             _LOGGER.warning(
                 "Box %s: Wiedergabe von %s fehlgeschlagen: %s",

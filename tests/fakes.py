@@ -1,15 +1,15 @@
-"""Test-Doubles für PlayerAdapter und LedAdapter."""
+"""Test-Doubles für PlaybackBackend und LedAdapter."""
 
 from __future__ import annotations
 
 import asyncio
 
 from custom_components.lumibox.library import MediaRef
-from custom_components.lumibox.player import PlayerError, PlayerSnapshot
+from custom_components.lumibox.playback import PlayerError, PlayerSnapshot
 
 
 class FakePlayer:
-    """Spiegelt die Schnittstelle von PlayerAdapter und zeichnet Aufrufe auf."""
+    """Spiegelt die Schnittstelle von PlaybackBackend und zeichnet Aufrufe auf."""
 
     def __init__(
         self,
@@ -25,16 +25,16 @@ class FakePlayer:
         self.calls: list[tuple] = []
         # Ist ein Event gesetzt, wartet pause() darauf (simuliert einen langsamen Service-Aufruf).
         self.pause_gate: asyncio.Event | None = None
-        # Ist das Flag gesetzt, schlägt play() mit start_item fehl (Rückfall testen).
-        self.fail_start_item = False
+        # Ist das Flag gesetzt, schlägt play() mit resume_token fehl (Rückfall testen).
+        self.fail_resume = False
 
     def is_available(self) -> bool:
         return self.available
 
     def snapshot(self) -> PlayerSnapshot:
         if not self.available:
-            return PlayerSnapshot("unavailable", self.media_content_id)
-        return PlayerSnapshot(self.state, self.media_content_id)
+            return PlayerSnapshot("unavailable", self.media_content_id, self.media_content_id)
+        return PlayerSnapshot(self.state, self.media_content_id, self.media_content_id)
 
     def get_volume(self) -> float | None:
         return self.volume if self.available else None
@@ -43,14 +43,14 @@ class FakePlayer:
         if not self.available:
             raise PlayerError("FakePlayer nicht verfügbar")
 
-    async def play(self, media: MediaRef, start_item: str | None = None) -> None:
+    async def play(self, media: MediaRef, resume_token: str | None = None) -> None:
         self._check()
-        if start_item is None:
+        if resume_token is None:
             self.calls.append(("play", media.content_id))
         else:
-            if self.fail_start_item:
-                raise PlayerError("start_item nicht gefunden")
-            self.calls.append(("play", media.content_id, start_item))
+            if self.fail_resume:
+                raise PlayerError("resume_token nicht gefunden")
+            self.calls.append(("play", media.content_id, resume_token))
         self.state = "playing"
         self.media_content_id = media.content_id
 
