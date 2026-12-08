@@ -5,9 +5,11 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from pytest_homeassistant_custom_component.common import async_mock_service
 
+from custom_components.lumibox.library import MediaRef
 from custom_components.lumibox.player import PlayerAdapter, PlayerError, PlayerSnapshot
 
 ENTITY = "media_player.kinderzimmer"
+ALBUM = MediaRef.spotify("spotify:album:4aawyAB9vmqN3uQ7FjRGTy")
 
 
 def _adapter(hass: HomeAssistant) -> PlayerAdapter:
@@ -17,7 +19,7 @@ def _adapter(hass: HomeAssistant) -> PlayerAdapter:
 async def test_play_calls_music_assistant_with_username(hass):
     calls = async_mock_service(hass, "music_assistant", "play_media")
     hass.states.async_set(ENTITY, "idle")
-    await _adapter(hass).play("spotify:album:4aawyAB9vmqN3uQ7FjRGTy")
+    await _adapter(hass).play(ALBUM)
     assert len(calls) == 1
     assert calls[0].data == {
         "entity_id": ENTITY,
@@ -31,9 +33,7 @@ async def test_play_calls_music_assistant_with_username(hass):
 async def test_play_with_start_item(hass):
     calls = async_mock_service(hass, "music_assistant", "play_media")
     hass.states.async_set(ENTITY, "idle")
-    await _adapter(hass).play(
-        "spotify:album:4aawyAB9vmqN3uQ7FjRGTy", start_item="spotify://track/abc"
-    )
+    await _adapter(hass).play(ALBUM, start_item="spotify://track/abc")
     assert len(calls) == 1
     assert calls[0].data == {
         "entity_id": ENTITY,
@@ -92,7 +92,7 @@ async def test_unavailable_player_raises(hass):
     adapter = _adapter(hass)
     assert adapter.is_available() is False
     with pytest.raises(PlayerError):
-        await adapter.play("spotify:album:4aawyAB9vmqN3uQ7FjRGTy")
+        await adapter.play(ALBUM)
     with pytest.raises(PlayerError):
         await adapter.pause()
     with pytest.raises(PlayerError):
@@ -107,7 +107,7 @@ async def test_missing_entity_raises(hass):
     assert adapter.get_volume() is None
     assert adapter.snapshot() == PlayerSnapshot(None, None)
     with pytest.raises(PlayerError):
-        await adapter.play("spotify:album:4aawyAB9vmqN3uQ7FjRGTy")
+        await adapter.play(ALBUM)
     with pytest.raises(PlayerError):
         await adapter.resume()
 
@@ -115,7 +115,7 @@ async def test_missing_entity_raises(hass):
 async def test_service_not_found_becomes_player_error(hass):
     hass.states.async_set(ENTITY, "idle")
     with pytest.raises(PlayerError):
-        await _adapter(hass).play("spotify:album:4aawyAB9vmqN3uQ7FjRGTy")
+        await _adapter(hass).play(ALBUM)
 
 
 async def test_service_error_becomes_player_error(hass):
@@ -132,5 +132,13 @@ async def test_invalid_uri_becomes_player_error(hass):
     calls = async_mock_service(hass, "music_assistant", "play_media")
     hass.states.async_set(ENTITY, "idle")
     with pytest.raises(PlayerError):
-        await _adapter(hass).play("kein-spotify-link")
+        await _adapter(hass).play(MediaRef("spotify", "kein-spotify-link", "album"))
+    assert calls == []
+
+
+async def test_unsupported_source_becomes_player_error(hass):
+    calls = async_mock_service(hass, "music_assistant", "play_media")
+    hass.states.async_set(ENTITY, "idle")
+    with pytest.raises(PlayerError):
+        await _adapter(hass).play(MediaRef.local("library://album/12", "album"))
     assert calls == []

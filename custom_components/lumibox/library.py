@@ -2,13 +2,25 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 import re
+from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 
-from .const import CONF_COLOR, CONF_MEDIA_URI, CONF_MODE, CONF_UID, SUBENTRY_FIGURE
+from .const import (
+    CONF_COLOR,
+    CONF_MEDIA_CONTENT_ID,
+    CONF_MEDIA_CONTENT_TYPE,
+    CONF_MEDIA_URI,
+    CONF_MODE,
+    CONF_SOURCE,
+    CONF_UID,
+    SOURCE_LOCAL,
+    SOURCE_SPOTIFY,
+    SUBENTRY_FIGURE,
+)
 
 _SPOTIFY_TYPES = "album|playlist|track|artist|show|episode|audiobook"
 _SPOTIFY_RE = re.compile(
@@ -18,6 +30,8 @@ _SPOTIFY_RE = re.compile(
     re.IGNORECASE,
 )
 _MA_TYPES = {"show": "podcast", "episode": "podcast_episode"}
+# MA-URI der Form `<provider>://<typ>/<id>`, z. B. `library://album/12`.
+_MA_URI_RE = re.compile(r"^[A-Za-z0-9_.\-]+://[^/]+/.+$")
 
 
 class InvalidMediaUri(ValueError):
@@ -44,6 +58,34 @@ def to_ma_media(uri: str) -> tuple[str, str]:
     return f"spotify://{ma_type}/{spotify_id}", ma_type
 
 
+def is_local_media_id(content_id: str) -> bool:
+    """True für `media-source://…` und MA-URIs `<provider>://<typ>/<id>`."""
+    if content_id.startswith("media-source://"):
+        return True
+    if content_id.lower().startswith(("http://", "https://")):
+        return False
+    return bool(_MA_URI_RE.match(content_id))
+
+
+@dataclass(frozen=True)
+class MediaRef:
+    """Verweis auf ein Medium samt Quelle (Spotify oder lokal)."""
+
+    source: str
+    content_id: str
+    content_type: str
+
+    @classmethod
+    def spotify(cls, raw: str) -> MediaRef:
+        """Spotify-Link oder -URI normalisieren; wirft `InvalidMediaUri`."""
+        uri = normalize_spotify_uri(raw)
+        return cls(SOURCE_SPOTIFY, uri, uri.split(":")[1])
+
+    @classmethod
+    def local(cls, content_id: str, content_type: str) -> MediaRef:
+        return cls(SOURCE_LOCAL, content_id, content_type)
+
+
 @dataclass(frozen=True)
 class Figure:
     """Eine Figur mit zugeordnetem Medium."""
@@ -51,7 +93,7 @@ class Figure:
     subentry_id: str
     name: str
     uid: str
-    media_uri: str
+    media: MediaRef
     mode: str
     color: tuple[int, int, int] | None = None
 
@@ -80,13 +122,22 @@ class FigureLibrary:
                 subentry_id=sub.subentry_id,
                 name=sub.data.get("name", sub.title),
                 uid=sub.data[CONF_UID],
-                media_uri=sub.data[CONF_MEDIA_URI],
+                media=_media_from_data(sub.data),
                 mode=sub.data[CONF_MODE],
                 color=parse_rgb(sub.data.get(CONF_COLOR)),
             )
             for sub in entry.subentries.values()
             if sub.subentry_type == SUBENTRY_FIGURE
         ]
+
+
+def _media_from_data(data: Mapping[str, Any]) -> MediaRef:
+    """Medium aus Subentry-Daten; ohne `source` (Altbestand) gilt Spotify."""
+    if data.get(CONF_SOURCE, SOURCE_SPOTIFY) == SOURCE_LOCAL:
+        return MediaRef.local(
+            data[CONF_MEDIA_CONTENT_ID], data.get(CONF_MEDIA_CONTENT_TYPE, "")
+        )
+    return MediaRef.spotify(data[CONF_MEDIA_URI])
 
 
 def parse_rgb(value: object) -> tuple[int, int, int] | None:

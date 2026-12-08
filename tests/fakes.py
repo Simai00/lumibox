@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 
+from custom_components.lumibox.library import MediaRef
 from custom_components.lumibox.player import PlayerError, PlayerSnapshot
 
 
@@ -42,16 +43,16 @@ class FakePlayer:
         if not self.available:
             raise PlayerError("FakePlayer nicht verfügbar")
 
-    async def play(self, media_uri: str, start_item: str | None = None) -> None:
+    async def play(self, media: MediaRef, start_item: str | None = None) -> None:
         self._check()
         if start_item is None:
-            self.calls.append(("play", media_uri))
+            self.calls.append(("play", media.content_id))
         else:
             if self.fail_start_item:
                 raise PlayerError("start_item nicht gefunden")
-            self.calls.append(("play", media_uri, start_item))
+            self.calls.append(("play", media.content_id, start_item))
         self.state = "playing"
-        self.media_content_id = media_uri
+        self.media_content_id = media.content_id
 
     async def resume(self) -> None:
         self._check()

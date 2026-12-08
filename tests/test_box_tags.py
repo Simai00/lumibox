@@ -438,7 +438,7 @@ async def test_unknown_tag_pause_error_does_not_raise(hass, box):
 
 
 async def test_unexpected_error_on_play_does_not_stick_in_loading(hass, box, caplog):
-    async def broken_play(media_uri: str, start_item: str | None = None) -> None:
+    async def broken_play(media, start_item: str | None = None) -> None:
         raise ValueError("Schema geändert")
 
     box.player.play = broken_play
@@ -452,7 +452,7 @@ async def test_unexpected_error_on_play_does_not_stick_in_loading(hass, box, cap
 async def test_unexpected_error_on_resume_does_not_raise(hass, box):
     await _removed_while_on_track(hass, box)
 
-    async def broken_play(media_uri: str, start_item: str | None = None) -> None:
+    async def broken_play(media, start_item: str | None = None) -> None:
         raise ValueError("Schema geändert")
 
     box.player.play = broken_play

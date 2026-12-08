@@ -9,7 +9,8 @@ from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 
-from .library import InvalidMediaUri, to_ma_media
+from .const import SOURCE_SPOTIFY
+from .library import InvalidMediaUri, MediaRef, to_ma_media
 
 
 class PlayerError(Exception):
@@ -49,12 +50,14 @@ class PlayerAdapter:
         volume = state.attributes.get("volume_level")
         return None if volume is None else float(volume)
 
-    async def play(self, media_uri: str, start_item: str | None = None) -> None:
+    async def play(self, media: MediaRef, start_item: str | None = None) -> None:
         """Figur abspielen; mit ``start_item`` ab diesem Titel (URI/ID laut MA)."""
+        if media.source != SOURCE_SPOTIFY:
+            raise PlayerError(f"Nicht unterstützte Quelle: {media.source!r}")
         try:
-            media_id, media_type = to_ma_media(media_uri)
+            media_id, media_type = to_ma_media(media.content_id)
         except InvalidMediaUri as err:
-            raise PlayerError(f"Ungültige Medien-URI: {media_uri!r}") from err
+            raise PlayerError(f"Ungültige Medien-URI: {media.content_id!r}") from err
         data: dict[str, Any] = {
             "media_id": media_id,
             "media_type": media_type,

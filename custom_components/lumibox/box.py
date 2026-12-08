@@ -28,7 +28,7 @@ from .const import (
     REMOVAL_DEBOUNCE_S,
     RESUME_MAX_AGE_S,
 )
-from .library import Figure, FigureLibrary, normalize_uid
+from .library import Figure, FigureLibrary, MediaRef, normalize_uid
 from .player import PlayerError
 
 if TYPE_CHECKING:
@@ -45,7 +45,7 @@ class Player(Protocol):
     def is_available(self) -> bool: ...
     def snapshot(self) -> PlayerSnapshot: ...
     def get_volume(self) -> float | None: ...
-    async def play(self, media_uri: str, start_item: str | None = None) -> None: ...
+    async def play(self, media: MediaRef, start_item: str | None = None) -> None: ...
     async def pause(self) -> None: ...
     async def next_track(self) -> None: ...
     async def previous_track(self) -> None: ...
@@ -493,13 +493,13 @@ class BoxController:
         """
         if start_item is None:
             _LOGGER.debug("Box %s: Neustart von %s", self._config.name, figure.name)
-            await self._player.play(figure.media_uri)
+            await self._player.play(figure.media)
             return
         _LOGGER.debug(
             "Box %s: Fortsetzen von %s ab %s", self._config.name, figure.name, start_item
         )
         try:
-            await self._player.play(figure.media_uri, start_item=start_item)
+            await self._player.play(figure.media, start_item=start_item)
         except PlayerError as err:
             _LOGGER.debug(
                 "Box %s: Fortsetzen ab %s fehlgeschlagen (%s), Neustart von %s",
@@ -508,7 +508,7 @@ class BoxController:
                 err,
                 figure.name,
             )
-            await self._player.play(figure.media_uri)
+            await self._player.play(figure.media)
 
     async def _start(self, figure: Figure) -> None:
         """Figur abspielen: weiterspielen oder neu starten (Spec 6.2 Schritte 3–6)."""

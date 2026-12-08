@@ -25,13 +25,17 @@ from custom_components.lumibox.const import (
     SUBENTRY_BOX,
     SUBENTRY_FIGURE,
 )
-from custom_components.lumibox.library import Figure, FigureLibrary
+from custom_components.lumibox.library import Figure, FigureLibrary, MediaRef
 
 from .fakes import FakeLed, FakePlayer
 
-BOBO = Figure("fig_bobo", "Bobo", "04A1B2C3", "spotify:album:4aawyAB9vmqN3uQ7FjRGTy", MODE_RESTART)
+BOBO = Figure("fig_bobo", "Bobo", "04A1B2C3", MediaRef.spotify("spotify:album:4aawyAB9vmqN3uQ7FjRGTy"), MODE_RESTART)
 FEUERWEHR = Figure(
-    "fig_feuerwehr", "Feuerwehr", "04B7C8D9", "spotify:playlist:37i9dQZF1DXcBWIGoYBM5M", MODE_RESTART
+    "fig_feuerwehr",
+    "Feuerwehr",
+    "04B7C8D9",
+    MediaRef.spotify("spotify:playlist:37i9dQZF1DXcBWIGoYBM5M"),
+    MODE_RESTART,
 )
 
 
@@ -174,7 +178,7 @@ async def loaded_entry_with_figure(hass) -> MockConfigEntry:
                 data={
                     "name": BOBO.name,
                     CONF_UID: BOBO.uid,
-                    CONF_MEDIA_URI: BOBO.media_uri,
+                    CONF_MEDIA_URI: BOBO.media.content_id,
                     CONF_MODE: MODE_RESTART,
                 },
             )
@@ -206,7 +210,7 @@ def _figure_subentry(figure: Figure) -> ConfigSubentryData:
         data={
             "name": figure.name,
             CONF_UID: figure.uid,
-            CONF_MEDIA_URI: figure.media_uri,
+            CONF_MEDIA_URI: figure.media.content_id,
             CONF_MODE: MODE_RESTART,
         },
     )
