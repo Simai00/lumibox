@@ -132,14 +132,14 @@
           "data": {
             "name": "Name",
             "uid": "Tag-UID",
-            "local_media": "Lokaler Inhalt",
+            "local_media": "Inhalt",
             "mode": "Modus",
             "color": "Farbe"
           },
           "data_description": {
             "name": "Zum Beispiel „Bobo Siebenschläfer“.",
             "uid": "UID des NFC-Tags, z. B. 04A1B2C3. Trennzeichen werden entfernt. Vorbelegt mit dem zuletzt erkannten unbekannten Tag.",
-            "local_media": "Album, Playlist oder Titel im Medienbrowser wählen. Möglich sind nur Inhalte der Music-Assistant-Bibliothek (Anbieter „Dateisystem“) oder Medienquellen.",
+            "local_media": "Der Lautsprecher ist vorgewählt und dient nur zum Durchsuchen der Music-Assistant-Bibliothek, er wird nicht gespeichert. Die Figur spielt auf jeder Box über deren Lautsprecher. Unter „Albums“ die Folge wählen.",
             "mode": "Was passiert, wenn die Figur aufgelegt wird.",
             "color": "Farbe des LED-Rings, während diese Figur spielt. Leer lassen für die Standardfarbe der Box."
           }

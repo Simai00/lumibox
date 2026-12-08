@@ -132,14 +132,14 @@
           "data": {
             "name": "Name",
             "uid": "Tag UID",
-            "local_media": "Local content",
+            "local_media": "Content",
             "mode": "Mode",
             "color": "Color"
           },
           "data_description": {
             "name": "For example \"Bobo Siebenschläfer\".",
             "uid": "UID of the NFC tag, e.g. 04A1B2C3. Separators are removed. Pre-filled with the last unknown tag.",
-            "local_media": "Choose an album, playlist or track in the media browser. Only Music Assistant library content (provider \"Filesystem\") or media sources can be used.",
+            "local_media": "The speaker is preselected and only used to browse the Music Assistant library; it is not saved. The figure plays on every box through that box's speaker. Pick the episode under \"Albums\".",
             "mode": "What happens when the figure is placed on the box.",
             "color": "LED ring color while this figure plays. Leave empty to use the box's default color."
           }

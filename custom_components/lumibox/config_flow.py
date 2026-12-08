@@ -389,6 +389,14 @@ class FigureSubentryFlow(_LumiboxSubentryFlow):
             if last_uid and library is not None and library.lookup(last_uid) is not None:
                 last_uid = None  # inzwischen als Figur angelegt
             suggested = {CONF_UID: last_uid} if last_uid else {}
+        if source == SOURCE_LOCAL and user_input is None:
+            # Der Medienbrowser zeigt die MA-Bibliothek nur über einen MA-Player.
+            # Er dient nur zum Durchsuchen und wird nicht gespeichert.
+            if (player := _first_ma_player(self.hass)) is not None:
+                suggested[CONF_LOCAL_MEDIA] = {
+                    "entity_id": player,
+                    **suggested.get(CONF_LOCAL_MEDIA, {}),
+                }
         return self.async_show_form(
             step_id=step_id,
             data_schema=self.add_suggested_values_to_schema(schema, suggested),
@@ -416,6 +424,16 @@ def _has_ma_players(hass: HomeAssistant) -> bool:
         ent.domain == "media_player" and ent.platform == MA_DOMAIN
         for ent in er.async_get(hass).entities.values()
     )
+
+
+def _first_ma_player(hass: HomeAssistant) -> str | None:
+    """Erster `media_player` von Music Assistant (alphabetisch), sonst None."""
+    players = sorted(
+        ent.entity_id
+        for ent in er.async_get(hass).entities.values()
+        if ent.domain == "media_player" and ent.platform == MA_DOMAIN
+    )
+    return players[0] if players else None
 
 
 def _device_name(hass: HomeAssistant, device_id: str) -> str:

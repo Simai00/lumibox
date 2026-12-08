@@ -693,3 +693,31 @@ async def test_reconfigure_local_prefills_media(hass, loaded_entry):
     suggested = _suggested(result, CONF_LOCAL_MEDIA)
     assert suggested["media_content_id"] == "library://album/12"
     assert suggested["media_content_type"] == "album"
+
+
+async def test_local_figure_preselects_ma_player(hass, loaded_entry, ma_player):
+    """Der MA-Player ist nur zum Durchsuchen vorbelegt."""
+    result = await _open_figure(hass, loaded_entry, choice="local")
+    assert _suggested(result, CONF_LOCAL_MEDIA) == {"entity_id": "media_player.kinderzimmer"}
+
+
+async def test_local_figure_without_ma_player_has_no_preselection(hass, loaded_entry):
+    result = await _open_figure(hass, loaded_entry, choice="local")
+    assert _suggested(result, CONF_LOCAL_MEDIA) is None
+
+
+async def test_reconfigure_local_prefills_media_with_ma_player(hass, loaded_entry, ma_player):
+    result = await _open_figure(hass, loaded_entry, choice="local")
+    await _configure(
+        hass,
+        result,
+        {"name": "H", CONF_UID: "AABB", CONF_LOCAL_MEDIA: LOCAL, CONF_MODE: "restart"},
+    )
+    (fig,) = _subentries(loaded_entry, SUBENTRY_FIGURE)
+    assert "entity_id" not in fig.data
+    result = await _open_figure(hass, loaded_entry, fig.subentry_id, "local")
+    assert _suggested(result, CONF_LOCAL_MEDIA) == {
+        "entity_id": "media_player.kinderzimmer",
+        "media_content_id": "library://album/12",
+        "media_content_type": "album",
+    }
