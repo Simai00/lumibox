@@ -27,6 +27,7 @@ from .const import (
     LED_VOLUME,
     REMOVAL_DEBOUNCE_S,
     RESUME_MAX_AGE_S,
+    ROUTE_MUSIC_ASSISTANT,
 )
 from .library import Figure, FigureLibrary, MediaRef, normalize_uid
 from .playback import PlayerError
@@ -72,6 +73,9 @@ class BoxConfig:
     max_volume: int
     volume_step: int
     default_color: tuple[int, int, int] = DEFAULT_BOX_COLOR
+    # Weg für Spotify-Figuren; ältere Boxen ohne Angabe nutzen Music Assistant.
+    spotify_route: str = ROUTE_MUSIC_ASSISTANT
+    sonos_entity_id: str | None = None
 
 
 class BoxState(StrEnum):

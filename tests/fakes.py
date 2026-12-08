@@ -80,6 +80,69 @@ class FakePlayer:
         self.volume = volume
 
 
+class FakeBackend:
+    """Fake-Wiedergabeweg für Router-Tests; zeichnet Aufrufe auf."""
+
+    def __init__(
+        self,
+        key: str,
+        entity_id: str,
+        can_play_types: set[str] | None = None,
+    ) -> None:
+        self.key = key
+        self.entity_id = entity_id
+        # None = spielt alles
+        self.can_play_types = can_play_types
+        self.state: str | None = "idle"
+        self.volume: float | None = 0.8
+        self.token: str | None = None
+        self.available = True
+        self.calls: list[tuple] = []
+
+    def can_play(self, media: MediaRef) -> bool:
+        if self.can_play_types is None:
+            return True
+        return media.source == "spotify" and media.content_type in self.can_play_types
+
+    def is_available(self) -> bool:
+        return self.available
+
+    def snapshot(self) -> PlayerSnapshot:
+        return PlayerSnapshot(self.state, None, self.token)
+
+    def get_volume(self) -> float | None:
+        return self.volume
+
+    def _check(self) -> None:
+        if not self.available:
+            raise PlayerError(f"{self.key} nicht verfügbar")
+
+    async def play(self, media: MediaRef, resume_token: str | None = None) -> None:
+        self._check()
+        self.calls.append(("play", media.content_id, resume_token))
+        self.state = "playing"
+
+    async def resume(self) -> None:
+        self._check()
+        self.calls.append(("resume",))
+
+    async def pause(self) -> None:
+        self._check()
+        self.calls.append(("pause",))
+
+    async def next_track(self) -> None:
+        self._check()
+        self.calls.append(("next_track",))
+
+    async def previous_track(self) -> None:
+        self._check()
+        self.calls.append(("previous_track",))
+
+    async def set_volume(self, volume: float) -> None:
+        self._check()
+        self.calls.append(("set_volume", volume))
+
+
 class FakeLed:
     """Spiegelt LedAdapter und zeichnet angezeigte Modi auf."""
 

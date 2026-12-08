@@ -22,16 +22,19 @@ from .const import (
     CONF_MA_USERNAME,
     CONF_MAX_VOLUME,
     CONF_PLAYER_ENTITY_ID,
+    CONF_SONOS_ENTITY_ID,
+    CONF_SPOTIFY_ROUTE,
     CONF_VOLUME_STEP,
     DEFAULT_MAX_VOLUME,
     DEFAULT_VOLUME_STEP,
     EVENT_TYPE,
+    ROUTE_MUSIC_ASSISTANT,
     SUBENTRY_BOX,
 )
 from .firmware import async_delete_all_issues, async_setup_firmware_checks
 from .led import LedAdapter
 from .library import FigureLibrary, parse_rgb
-from .playback.music_assistant import MusicAssistantBackend
+from .playback.router import build_router
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -71,6 +74,8 @@ def _box_config(subentry_id: str, title: str, data: Mapping[str, Any]) -> BoxCon
         max_volume=int(data.get(CONF_MAX_VOLUME, DEFAULT_MAX_VOLUME)),
         volume_step=int(data.get(CONF_VOLUME_STEP, DEFAULT_VOLUME_STEP)),
         default_color=parse_rgb(data.get(CONF_DEFAULT_COLOR)) or DEFAULT_BOX_COLOR,
+        spotify_route=data.get(CONF_SPOTIFY_ROUTE, ROUTE_MUSIC_ASSISTANT),
+        sonos_entity_id=data.get(CONF_SONOS_ENTITY_ID),
     )
 
 
@@ -91,7 +96,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: LumiboxConfigEntry) -> b
             hass,
             config,
             library,
-            MusicAssistantBackend(hass, config.player_entity_id, config.ma_username),
+            build_router(hass, config),
             LedAdapter(hass, config.esphome_device_id),
             on_unknown_tag=_on_unknown_tag,
         )

@@ -20,6 +20,14 @@ CONF_MODE = "mode"
 CONF_COLOR = "color"
 CONF_DEFAULT_COLOR = "default_color"
 
+CONF_SPOTIFY_ROUTE = "spotify_route"
+CONF_SONOS_ENTITY_ID = "sonos_entity_id"
+
+# Wiedergabewege für Spotify-Figuren
+ROUTE_MUSIC_ASSISTANT = "music_assistant"
+ROUTE_SONOS = "sonos"
+SPOTIFY_ROUTES = (ROUTE_MUSIC_ASSISTANT, ROUTE_SONOS)
+
 DEFAULT_MAX_VOLUME = 40
 DEFAULT_VOLUME_STEP = 3
 DEFAULT_BOX_COLOR = (128, 0, 255)  # Lila
