@@ -141,6 +141,7 @@ class FakeBackend:
     async def set_volume(self, volume: float) -> None:
         self._check()
         self.calls.append(("set_volume", volume))
+        self.volume = volume
 
 
 class FakeLed:

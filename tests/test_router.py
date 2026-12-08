@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import pytest
+from pytest_homeassistant_custom_component.common import async_mock_service
 
+from custom_components.lumibox.box import BoxConfig
 from custom_components.lumibox.const import SOURCE_LOCAL, SOURCE_SPOTIFY
 from custom_components.lumibox.library import MediaRef
 from custom_components.lumibox.playback import PlayerError
-from custom_components.lumibox.playback.router import MediaRouter
+from custom_components.lumibox.playback.router import MediaRouter, build_router
 
 from .fakes import FakeBackend
 
@@ -68,7 +70,7 @@ async def test_controls_go_to_active_backend():
     await router.next_track()
     await router.previous_track()
     await router.set_volume(0.2)
-    assert router.get_volume() == 0.5
+    assert router.get_volume() == 0.2
     assert sonos.calls == [
         ("pause",),
         ("resume",),
@@ -120,3 +122,73 @@ async def test_active_entity_id():
     assert router.active_entity_id() == "media_player.sonos"
     await router.play(LOCAL)
     assert router.active_entity_id() == "media_player.ma"
+
+
+def _limited(route: str, limit: float = 0.4) -> tuple[MediaRouter, FakeBackend, FakeBackend]:
+    ma = FakeBackend("music_assistant", "media_player.ma")
+    sonos = FakeBackend("sonos", "media_player.sonos", can_play_types={"track", "album"})
+    ma.volume = sonos.volume = 0.9
+    return MediaRouter({"music_assistant": ma, "sonos": sonos}, route, volume_limit=limit), ma, sonos
+
+
+async def test_volume_capped_on_chosen_backend_only():
+    router, ma, sonos = _limited("sonos")
+    await router.play(LOCAL)
+    # MA war aktiv; Sonos wird gewählt und muss begrenzt werden, nicht MA nochmal
+    ma.calls.clear()
+    await router.play(TRACK)
+    assert ("set_volume", 0.4) in sonos.calls
+    assert sonos.calls.index(("set_volume", 0.4)) < sonos.calls.index(("play", TRACK.content_id, None))
+    assert not any(c[0] == "set_volume" for c in ma.calls)
+
+
+async def test_volume_not_changed_below_limit():
+    router, ma, sonos = _limited("sonos")
+    sonos.volume = 0.2
+    await router.play(TRACK)
+    assert not any(c[0] == "set_volume" for c in sonos.calls)
+
+
+async def test_failing_play_keeps_previous_backend_active():
+    router, ma, sonos = _router("sonos")
+    await router.play(LOCAL)
+    sonos.available = False
+    with pytest.raises(PlayerError):
+        await router.play(TRACK)
+    await router.pause()
+    assert ma.calls[-1] == ("pause",)
+    assert router.active_entity_id() == "media_player.ma"
+
+
+async def test_sonos_box_local_then_spotify_then_pause():
+    router, ma, sonos = _router("sonos")
+    await router.play(LOCAL)
+    await router.play(TRACK)
+    await router.pause()
+    assert sonos.calls[-1] == ("pause",)
+    assert ("pause",) not in ma.calls
+
+
+def _config(route: str, sonos_entity_id: str | None = None) -> BoxConfig:
+    return BoxConfig(
+        "s", "Anna", "d", "media_player.anna", "anna", 40, 3,
+        spotify_route=route, sonos_entity_id=sonos_entity_id,
+    )
+
+
+async def test_build_router_with_sonos_entity_routes_spotify_to_sonos(hass):
+    play = async_mock_service(hass, "media_player", "play_media")
+    hass.states.async_set("media_player.sonos", "idle", {"volume_level": 0.1})
+    router = build_router(hass, _config("sonos", "media_player.sonos"))
+    await router.play(MediaRef.spotify("spotify:album:4aawyAB9vmqN3uQ7FjRGTy"))
+    assert router.active_entity_id() == "media_player.sonos"
+    assert play[0].data["entity_id"] == "media_player.sonos"
+
+
+async def test_build_router_unknown_route_falls_back_to_ma(hass, caplog):
+    router = build_router(hass, _config("hifi"))
+    assert "hifi" in caplog.text
+    hass.states.async_set("media_player.anna", "idle", {"volume_level": 0.1})
+    async_mock_service(hass, "music_assistant", "play_media")
+    await router.play(MediaRef.spotify("spotify:album:4aawyAB9vmqN3uQ7FjRGTy"))
+    assert router.active_entity_id() == "media_player.anna"

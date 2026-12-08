@@ -4,8 +4,10 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.data_entry_flow import FlowResultType
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+from custom_components.lumibox.box import BoxConfig
 from custom_components.lumibox.const import DOMAIN, EVENT_TYPE
 from custom_components.lumibox.library import MediaRef
+from custom_components.lumibox.playback.router import build_router
 
 
 async def test_user_flow_creates_single_entry(hass):
@@ -33,9 +35,6 @@ async def test_box_without_route_uses_music_assistant(hass, two_boxes_entry):
 
 async def test_box_with_sonos_route_without_entity_falls_back_to_ma(hass, two_boxes_entry):
     """Route `sonos` ohne Entität wird beim Aufbau zu Music Assistant."""
-    from custom_components.lumibox.box import BoxConfig
-    from custom_components.lumibox.playback.router import build_router
-
     config = BoxConfig("s", "Anna", "d", "media_player.anna", "anna", 40, 3, spotify_route="sonos")
     router = build_router(hass, config)
     assert router.active_entity_id() is None

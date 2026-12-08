@@ -186,9 +186,11 @@ async def test_box_change_reloads(hass, two_boxes_entry):
     # Neuer Wert wirksam: Lautstärke 0.3 wird beim Auflegen auf 0.2 begrenzt.
     await _tag_on(hass, boxes.dev_anna, "04A1B2C3")
     volume = boxes.media_player["volume_set"]
-    assert [(c.data["entity_id"], c.data["volume_level"]) for c in volume] == [
+    # Box und Router begrenzen; der Mock-Player behält 0.3, daher kann es zwei Aufrufe geben.
+    assert volume
+    assert {(c.data["entity_id"], c.data["volume_level"]) for c in volume} == {
         ("media_player.anna", 0.2)
-    ]
+    }
     assert len(boxes.play) == 1
 
 

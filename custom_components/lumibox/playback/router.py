@@ -30,9 +30,17 @@ class MediaRouter:
     `play` wirft dann `PlayerError` (die Box zeigt Fehler).
     """
 
-    def __init__(self, backends: Mapping[str, PlaybackBackend], spotify_route: str) -> None:
+    def __init__(
+        self,
+        backends: Mapping[str, PlaybackBackend],
+        spotify_route: str,
+        volume_limit: float | None = None,
+    ) -> None:
+        # Schlüssel der Tabelle = Route = `backend.key` (das Token-Präfix verlässt sich darauf).
         self._backends = backends
         self._route = spotify_route
+        # Höchste Lautstärke (0..1), die vor dem Start auf dem gewählten Weg gilt
+        self._volume_limit = volume_limit
         # Weg, über den zuletzt erfolgreich gestartet wurde
         self._active: PlaybackBackend | None = None
 
@@ -75,11 +83,20 @@ class MediaRouter:
         backend = self._select(media)
         if not backend.is_available():
             raise PlayerError(f"Player {backend.entity_id} nicht verfügbar")
+        await self._cap_volume(backend)
         key, sep, token = (resume_token or "").partition(_TOKEN_SEP)
         # Token eines anderen Wegs ist hier wertlos.
         inner = token if sep and key == backend.key else None
         await backend.play(media, inner)
         self._active = backend
+
+    async def _cap_volume(self, backend: PlaybackBackend) -> None:
+        """Lautstärke des gewählten Wegs vor dem Start auf das Limit begrenzen."""
+        if self._volume_limit is None:
+            return
+        volume = backend.get_volume()
+        if volume is not None and volume > self._volume_limit:
+            await backend.set_volume(self._volume_limit)
 
     async def resume(self) -> None:
         await self._current().resume()
@@ -135,4 +152,4 @@ def build_router(hass: HomeAssistant, config: BoxConfig) -> MediaRouter:
     elif route != ROUTE_MUSIC_ASSISTANT:
         _LOGGER.warning("Box %s: unbekannter Wiedergabeweg %s", config.name, route)
         route = ROUTE_MUSIC_ASSISTANT
-    return MediaRouter(backends, route)
+    return MediaRouter(backends, route, config.max_volume / 100)
