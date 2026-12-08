@@ -177,7 +177,7 @@ binary_sensor:
     name: "Vorheriger Titel"
     internal: true
     pin:
-      number: GPIO26
+      number: GPIO21
       inverted: true
       mode:
         input: true
@@ -197,7 +197,7 @@ binary_sensor:
     name: "Nächster Titel"
     internal: true
     pin:
-      number: GPIO27
+      number: GPIO22
       inverted: true
       mode:
         input: true
@@ -310,7 +310,7 @@ light:
     chipset: WS2812
     channel_colors: GRB
     # Harte Helligkeitsobergrenze (Strom, Blendung), gilt für alle Effekte.
-    color_correct: [50%, 50%, 50%]
+    color_correct: [70%, 70%, 70%]
     restore_mode: ALWAYS_OFF
     default_transition_length: 0s
     effects:

@@ -48,7 +48,7 @@ Ein Event-Typ `esphome.lumibox` mit dem Feld `action`. HA ergänzt `device_id` s
 | Figur abgenommen | `tag_off` | `uid` |
 | Encoder rechts / links | `rotate_cw` / `rotate_ccw` | – |
 | Encoder-Taster | `play_pause` | – |
-| Taster GPIO26 / GPIO27 | `prev` / `next` | – |
+| Taster GPIO21 / GPIO22 | `prev` / `next` | – |
 
 ### LED-Steuerung: `set_led`
 
@@ -65,7 +65,7 @@ API-Action `set_led(mode: string, level: int, r: int, g: int, b: int)`. In HA he
 | `error` | rot, dann `off` | ~3 s |
 | `volume` | `level` (0–100) als Füllstand, danach zurück zum vorherigen Modus | ~1,5 s |
 
-Die Helligkeit ist mit `color_correct: [50%, 50%, 50%]` hart begrenzt (Strom, Blendung).
+Die Helligkeit ist mit `color_correct: [70%, 70%, 70%]` hart begrenzt (Strom, Blendung).
 
 ### Lokale Status-Anzeige
 

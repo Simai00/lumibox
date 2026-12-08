@@ -12,7 +12,7 @@ Eine quelloffene Audio-Box mit NFC-Figuren für kleine Kinder, gebaut mit ESP32,
 | **NFC/RFID-Leser** | PN532 NFC RFID Module V3 (SPI-Modus) | ISO 14443A Transceiver (NFC) |
 | **NFC-Medien** | NTAG215 Coin-Tags (PVC, 25 mm) | Tags für Figuren und Coins |
 | **Status-Beleuchtung** | WS2812B RGB-LED-Ring (24 LEDs) | Visuelle Effekte, Lautstärkeanzeige |
-| **Lautstärkeregler** | KY-040 Rotary Encoder mit Taster | Lautstärke & Play/Pause |
+| **Lautstärkeregler** | EC11 Rotary Encoder mit Taster (ohne Modulplatine) | Lautstärke & Play/Pause |
 | **Taster** | 24 mm Arcade-Buttons | Vorheriger / Nächster Titel |
 | **Elko** | 470–1000 µF, ≥ 10 V | Pufferung der LED-Versorgung, direkt am Ring zwischen 5V und GND |
 | **Widerstand** | 330–470 Ω | In Serie in der LED-Datenleitung, nah am Ring (DI) |
@@ -31,19 +31,28 @@ Eine quelloffene Audio-Box mit NFC-Figuren für kleine Kinder, gebaut mit ESP32,
 | WS2812B Ring | DI (Data In) | GPIO 13 (über 330–470 Ω, optional via 74AHCT125) |
 | WS2812B Ring | 5V (VCC) | 5V (oder VIN) |
 | WS2812B Ring | GND | GND |
-| KY-040 Encoder | SW (Taster) | GPIO 25 |
-| KY-040 Encoder | CLK | GPIO 32 |
-| KY-040 Encoder | DT | GPIO 33 |
-| KY-040 Encoder | + (VCC) | 3V3 |
-| KY-040 Encoder | GND | GND |
-| Button Zurück | Kontakt 1 | GPIO 26 |
-| Button Zurück | Kontakt 2 | GND |
-| Button Weiter | Kontakt 1 | GPIO 27 |
-| Button Weiter | Kontakt 2 | GND |
+| EC11 Encoder | A (3er-Seite, äusserer Pin) | GPIO 32 |
+| EC11 Encoder | B (3er-Seite, anderer äusserer Pin) | GPIO 33 |
+| EC11 Encoder | C (3er-Seite, mittlerer Pin) | GND |
+| EC11 Encoder | Taster (2er-Seite, Pin 1) | GPIO 25 |
+| EC11 Encoder | Taster (2er-Seite, Pin 2) | GND |
+| Button Zurück | + | GPIO 21 |
+| Button Zurück | − | GND |
+| Button Weiter | + | GPIO 22 |
+| Button Weiter | − | GND |
+
+### Hinweise zu Encoder und Tastern
+
+- **Keine Versorgungsspannung nötig:** Encoder und Taster schalten nur gegen GND. Die Pullups liefert der ESP32 intern (`pullup: true` in der Firmware), externe Widerstände braucht es nicht.
+- **Masse brücken:** Am Encoder den mittleren Pin der 3er-Seite mit einem Taster-Pin der 2er-Seite verbinden. Dann führt nur eine GND-Leitung zum Encoder.
+- **Gemeinsames GND:** Encoder und beide Taster teilen sich eine GND-Leitung, entweder in Kette von Bauteil zu Bauteil oder über mehrere GND-Klemmen am ESP32.
+- **Drehrichtung falsch:** A und B tauschen.
+- **Polung der Taster:** Die Beschriftung + / − ist bei Tastern ohne LED bedeutungslos. Die Kontakte sind vertauschbar.
+- **Pinwahl:** GPIO 26, 27, 14 und 12 sind auf dem verwendeten Board durch den USB-C-Adapter verdeckt. GPIO 34–39 haben keine internen Pullups und eignen sich daher nicht für die Taster.
 
 ### Hinweise zum LED-Ring
 
-- **Helligkeit begrenzt:** Die Firmware kappt die Helligkeit mit `color_correct: [50%, 50%, 50%]`. Bei vollem Weiss würden die 24 LEDs bis zu ~1,44 A ziehen; mit der Kappung sind es höchstens ~0,7 A, im Normalbetrieb deutlich unter 200 mA.
+- **Helligkeit begrenzt:** Die Firmware kappt die Helligkeit mit `color_correct: [70%, 70%, 70%]`. Bei vollem Weiss würden die 24 LEDs bis zu ~1,44 A ziehen; mit der Kappung sind es höchstens ~0,5 A (ESPHome wendet danach noch die Gammakorrektur an, der Strom sinkt daher stärker als die Prozentzahl).
 - **Elko** (470–1000 µF) direkt am Ring zwischen 5V und GND einlöten, **auf die Polarität achten**.
 - **Widerstand** (330–470 Ω) in die Datenleitung, möglichst nah am DI-Eingang des Rings.
 - **Gemeinsame Masse** von ESP32, Ring und PN532 ist Pflicht.
@@ -135,7 +144,7 @@ In Home Assistant zeigt der Sensor **„Verbunden“** beim Gerät der Box, ob s
 1. Figur auflegen: `action: tag_on` mit `uid` und `device_id`.
 2. Figur abnehmen: `tag_off` mit derselben `uid`.
 3. Encoder rechts drehen: `rotate_cw`, links: `rotate_ccw`. Ein Event pro Raste.
-4. Encoder drücken: `play_pause`. Taster GPIO26: `prev`, GPIO27: `next`. Ein Event pro Druck.
+4. Encoder drücken: `play_pause`. Taster GPIO21: `prev`, GPIO22: `next`. Ein Event pro Druck.
 5. `device_id` gehört zur richtigen Box (Anna bzw. Ben).
 
 **LED (Entwicklerwerkzeuge, Aktionen, `esphome.<gerätename>_set_led` (der Gerätename enthält das MAC-Suffix, Bindestriche werden zu Unterstrichen, z. B. `esphome.lumibox_1a2b3c_set_led`), Felder `mode`, `level`, `r`, `g`, `b`):**
