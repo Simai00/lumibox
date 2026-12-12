@@ -39,7 +39,7 @@ jobs:
 
       - name: Firmware bauen
         run: |
-          pip install esphome==2026.10.0
+          pip install -r esphome/requirements.txt
           esphome compile esphome/lumibox.yaml
 
       - name: Artefakte und Manifest erzeugen

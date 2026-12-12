@@ -10,8 +10,13 @@ fi
 
 cd "$(dirname "$0")/../esphome"
 
-# Image-Version gepinnt (reproduzierbar); bei Bedarf per ESPHOME_IMAGE überschreiben.
-ESPHOME_IMAGE="${ESPHOME_IMAGE:-ghcr.io/esphome/esphome:2026.10.0}"
+# Image-Version aus requirements.txt (eine Stelle für die ESPHome-Version); per ESPHOME_IMAGE überschreibbar.
+ESPHOME_VERSION="$(sed -n 's/^esphome==//p' requirements.txt | tr -d '[:space:]')"
+if [ -z "$ESPHOME_VERSION" ]; then
+  echo "ESPHome-Version in esphome/requirements.txt nicht gefunden." >&2
+  exit 1
+fi
+ESPHOME_IMAGE="${ESPHOME_IMAGE:-ghcr.io/esphome/esphome:$ESPHOME_VERSION}"
 
 # Git Bash: keine Pfadumschreibung, Windows-Pfad für den Mount verwenden.
 export MSYS_NO_PATHCONV=1

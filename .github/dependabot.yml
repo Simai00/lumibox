@@ -1,0 +1,13 @@
+version: 2
+updates:
+  # ESPHome-Version der Firmware (esphome/requirements.txt). Regel für den PR: README › ESPHome aktualisieren.
+  - package-ecosystem: pip
+    directory: /esphome
+    schedule:
+      interval: weekly
+    labels: [esphome]
+  # Die Workflows bauen die Firmware für alle Boxen, also gehören sie zur Lieferkette.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

@@ -37,15 +37,24 @@ jobs:
           # nach der Veröffentlichung setzen.
           ignore: brands topics description
 
-  esphome-config:
+  # Kompiliert die Firmware vollständig, damit ein ESPHome-Update (Dependabot-PR) sofort zeigt, ob es baut.
+  esphome-firmware:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
-      - run: pip install esphome==2026.10.0
-      - run: esphome config esphome/lumibox.yaml
+          cache: pip
+          cache-dependency-path: esphome/requirements.txt
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.platformio
+            esphome/.esphome
+          key: esphome-${{ hashFiles('esphome/requirements.txt') }}
+      - run: pip install -r esphome/requirements.txt
+      - run: esphome compile esphome/lumibox.yaml
 
   versions:
     runs-on: ubuntu-24.04
