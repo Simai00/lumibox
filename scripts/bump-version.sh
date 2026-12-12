@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Setzt die Version in manifest.json und in substitutions.version der Firmware.
-# Aufruf: scripts/bump-version.sh X.Y.Z
+# Aufruf: scripts/bump-version.sh X.Y.Z | X.Y.Z-beta.N
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/_version-common.sh"
 
 if [ $# -ne 1 ] || ! [[ "$1" =~ $VERSION_RE ]]; then
-  echo "Aufruf: $0 X.Y.Z (z. B. 0.3.0)" >&2
+  echo "Aufruf: $0 X.Y.Z oder X.Y.Z-beta.N (z. B. 0.3.0 oder 0.3.0-beta.1)" >&2
   exit 1
 fi
 

@@ -24,8 +24,8 @@ def main() -> int:
     parser.add_argument("--summary")
     args = parser.parse_args()
 
-    if not re.fullmatch(r"\d+\.\d+\.\d+", args.version):
-        print(f"Ungültige Version '{args.version}' (erwartet X.Y.Z).", file=sys.stderr)
+    if not re.fullmatch(r"\d+\.\d+\.\d+(-beta\.\d+)?", args.version):
+        print(f"Ungültige Version '{args.version}' (erwartet X.Y.Z oder X.Y.Z-beta.N).", file=sys.stderr)
         return 1
     if not args.ota_bin.is_file():
         print(f"OTA-Datei nicht gefunden: {args.ota_bin}", file=sys.stderr)

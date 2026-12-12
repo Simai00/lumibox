@@ -2,7 +2,8 @@
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MANIFEST_FILE="${MANIFEST_FILE:-$ROOT/custom_components/lumibox/manifest.json}"
 FIRMWARE_FILE="${FIRMWARE_FILE:-$ROOT/esphome/lumibox.yaml}"
-VERSION_RE='^[0-9]+\.[0-9]+\.[0-9]+$'
+# X.Y.Z (stabil) oder X.Y.Z-beta.N (Pre-Release, nur Beta-Kanal).
+VERSION_RE='^[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$'
 
 manifest_version() {
   python3 -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["version"])' "$MANIFEST_FILE"

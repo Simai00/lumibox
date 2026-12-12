@@ -10,7 +10,7 @@ status=0
 
 for entry in "$MANIFEST_FILE:$manifest" "$FIRMWARE_FILE:$firmware"; do
   if ! [[ "${entry##*:}" =~ $VERSION_RE ]]; then
-    echo "Ungültige Version '${entry##*:}' in ${entry%:*} (erwartet X.Y.Z)." >&2
+    echo "Ungültige Version '${entry##*:}' in ${entry%:*} (erwartet X.Y.Z oder X.Y.Z-beta.N)." >&2
     exit 1
   fi
 done

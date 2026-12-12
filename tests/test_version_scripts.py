@@ -97,3 +97,17 @@ def test_check_rejects_invalid_versions(tmp_path):
         assert current in text
         firmware.write_text(text.replace(current, f'version: "{bad}"', 1))
         assert _run(CHECK, [], (manifest, firmware)).returncode == 1
+
+
+def test_bump_beta(tmp_path):
+    manifest, firmware = _copies(tmp_path)
+    result = _run(BUMP, ["0.3.0-beta.1"], (manifest, firmware))
+    assert result.returncode == 0, result.stderr
+    assert json.loads(manifest.read_text())["version"] == "0.3.0-beta.1"
+    assert 'version: "0.3.0-beta.1"' in firmware.read_text()
+    assert _run(CHECK, ["v0.3.0-beta.1"], (manifest, firmware)).returncode == 0
+
+
+def test_bump_rejects_other_suffix(tmp_path):
+    manifest, firmware = _copies(tmp_path)
+    assert _run(BUMP, ["0.3.0-rc.1"], (manifest, firmware)).returncode == 1

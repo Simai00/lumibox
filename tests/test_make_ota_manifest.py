@@ -60,3 +60,20 @@ def test_invalid_version_fails(tmp_path):
     ota.write_bytes(b"x")
     result = _run(ota, "v1.2", tmp_path / "o")
     assert result.returncode != 0
+
+
+def test_beta_version(tmp_path):
+    ota = tmp_path / "f.bin"
+    ota.write_bytes(b"x")
+    out = tmp_path / "o"
+    result = _run(ota, "0.3.0-beta.1", out)
+    assert result.returncode == 0, result.stderr
+    manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["version"] == "0.3.0-beta.1"
+    assert manifest["builds"][0]["ota"]["path"] == "lumibox-0.3.0-beta.1.ota.bin"
+
+
+def test_beta_without_number_fails(tmp_path):
+    ota = tmp_path / "f.bin"
+    ota.write_bytes(b"x")
+    assert _run(ota, "1.2.3-beta", tmp_path / "o").returncode != 0
