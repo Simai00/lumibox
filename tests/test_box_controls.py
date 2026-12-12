@@ -192,3 +192,26 @@ async def test_controls_are_serialised_with_pause(hass, box):
     await asyncio.gather(pause_task, rotate_task)
     assert box.player.calls == [("pause",), ("set_volume", 0.23)]
     assert box.ctrl.state is BoxState.PAUSED_BY_BOX
+
+
+async def test_controls_log_ignored_presses(hass, box, caplog):
+    caplog.set_level("DEBUG", logger="custom_components.lumibox.box")
+    for action in ("play_pause", "next", "prev", "rotate_cw"):
+        await box.ctrl.handle_event({"action": action})
+    text = caplog.text
+    for what in ("Play/Pause", "Weiter", "Zurück", "Lautstärke"):
+        assert f"Box Anna: {what} ignoriert (Zustand idle, Figur -)" in text
+
+
+async def test_controls_log_executed_presses(hass, box, caplog):
+    await _playing(box)
+    caplog.set_level("DEBUG", logger="custom_components.lumibox.box")
+    await box.ctrl.handle_event({"action": "next"})
+    await box.ctrl.handle_event({"action": "prev"})
+    await box.ctrl.handle_event({"action": "rotate_ccw"})
+    await box.ctrl.handle_event({"action": "play_pause"})
+    text = caplog.text
+    assert "Box Anna: Weiter (Figur Bobo)" in text
+    assert "Box Anna: Zurück (Figur Bobo)" in text
+    assert "Box Anna: Lautstärke 40 % -> 37 %" in text
+    assert "Box Anna: Play/Pause -> Pause (Figur Bobo)" in text

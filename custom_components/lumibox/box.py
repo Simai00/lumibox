@@ -207,6 +207,9 @@ class BoxController:
             "next": self.next_track,
             "prev": self.previous_track,
         }
+        if action in handlers or action in ("rotate_cw", "rotate_ccw"):
+            # Belegt, dass der Tastendruck von der Box in HA angekommen ist.
+            _LOGGER.debug("Box %s: Ereignis %s empfangen", self._config.name, action)
         if action in handlers:
             await handlers[action]()
             return
@@ -308,6 +311,17 @@ class BoxController:
             BoxState.PAUSED_BY_BOX,
         )
 
+    def _log_ignored(self, what: str) -> None:
+        """Taster/Encoder ohne Wirkung protokollieren (Diagnose)."""
+        figure = self._current_figure
+        _LOGGER.debug(
+            "Box %s: %s ignoriert (Zustand %s, Figur %s)",
+            self._config.name,
+            what,
+            self._state,
+            figure.name if figure else "-",
+        )
+
     async def _control_failed(self, what: str, err: PlayerError) -> None:
         _LOGGER.warning("Box %s: %s fehlgeschlagen: %s", self._config.name, what, err)
         await self._led.show(LED_ERROR)
@@ -316,8 +330,15 @@ class BoxController:
         """Taster: zwischen Pause und Wiedergabe wechseln."""
         async with self._lock:
             if not self._controls_active():
+                self._log_ignored("Play/Pause")
                 return
             figure = self._current_figure
+            _LOGGER.debug(
+                "Box %s: Play/Pause -> %s (Figur %s)",
+                self._config.name,
+                "Pause" if self._state is BoxState.PLAYING else "Fortsetzen",
+                figure.name,
+            )
             try:
                 if self._state is BoxState.PLAYING:
                     token = self._player.snapshot().resume_token
@@ -337,7 +358,11 @@ class BoxController:
         """Taster: nächster Titel."""
         async with self._lock:
             if not self._controls_active():
+                self._log_ignored("Weiter")
                 return
+            _LOGGER.debug(
+                "Box %s: Weiter (Figur %s)", self._config.name, self._current_figure.name
+            )
             try:
                 await self._player.next_track()
             except PlayerError as err:
@@ -347,7 +372,11 @@ class BoxController:
         """Taster: vorheriger Titel."""
         async with self._lock:
             if not self._controls_active():
+                self._log_ignored("Zurück")
                 return
+            _LOGGER.debug(
+                "Box %s: Zurück (Figur %s)", self._config.name, self._current_figure.name
+            )
             try:
                 await self._player.previous_track()
             except PlayerError as err:
@@ -362,6 +391,7 @@ class BoxController:
             if not self._controls_active() and not (
                 self._state is BoxState.ENDED and self._current_figure is not None
             ):
+                self._log_ignored("Lautstärke")
                 return
             try:
                 volume = self._player.get_volume()
@@ -369,6 +399,9 @@ class BoxController:
                 step = self._config.volume_step * (1 if direction > 0 else -1)
                 max_volume = self._config.max_volume
                 new = max(0, min(max_volume, base + step))
+                _LOGGER.debug(
+                    "Box %s: Lautstärke %d %% -> %d %%", self._config.name, base, new
+                )
                 await self._player.set_volume(new / 100)
                 level = round(new / max_volume * 100) if max_volume else 0
                 await self._led.show(LED_VOLUME, level)
