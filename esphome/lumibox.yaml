@@ -1,5 +1,8 @@
 substitutions:
   version: "0.2.5"
+  # Update-Kanäle: stabil für alle Boxen, Beta für die Testbox (Schalter "Beta-Firmware").
+  manifest_stable: "https://simai00.github.io/lumibox/firmware/manifest.json"
+  manifest_beta: "https://simai00.github.io/lumibox/firmware/beta/manifest.json"
 
 esphome:
   name: lumibox
@@ -13,6 +16,9 @@ esphome:
     priority: -100
     then:
       - logger.log: "Lumibox gestartet"
+      # Kanal nach Neustart sicher setzen, unabhängig davon, ob der wiederhergestellte Schalter on_turn_on auslöst.
+      - lambda: |-
+          id(firmware_update).set_source_url(id(beta_firmware).state ? "${manifest_beta}" : "${manifest_stable}");
       - script.execute: status_boot
 
 esp32:
@@ -75,9 +81,38 @@ http_request:
 
 update:
   - platform: http_request
+    id: firmware_update
     name: "Firmware"
-    source: https://simai00.github.io/lumibox/firmware/manifest.json
+    source: ${manifest_stable}
     update_interval: 6h
+
+# Beta-Kanal für die Testbox des Projektautors; normale Nutzer brauchen ihn nicht
+# (standardmässig ausgeblendet). Eingeschaltet holt "Firmware" ihre Updates aus dem Beta-Manifest
+# (Pre-Releases vX.Y.Z-beta.N und jedes stabile Release). Ausgeschaltet wieder nur stabile Releases.
+# set_source_url speichert nur den Zeiger: ausschliesslich String-Literale übergeben.
+switch:
+  - platform: template
+    id: beta_firmware
+    name: "Beta-Firmware"
+    icon: "mdi:test-tube"
+    entity_category: config
+    disabled_by_default: true
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_turn_on:
+      - logger.log: "Updates aus dem Beta-Kanal"
+      - lambda: 'id(firmware_update).set_source_url("${manifest_beta}");'
+      - if:
+          condition: wifi.connected
+          then:
+            - component.update: firmware_update
+    on_turn_off:
+      - logger.log: "Updates aus dem stabilen Kanal"
+      - lambda: 'id(firmware_update).set_source_url("${manifest_stable}");'
+      - if:
+          condition: wifi.connected
+          then:
+            - component.update: firmware_update
 
 wifi:
   power_save_mode: none
