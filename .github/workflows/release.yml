@@ -27,8 +27,14 @@ jobs:
   build:
     needs: tests
     runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
+
+      # actions/checkout legt den Tag ohne Annotation an; die Betreffzeile wird zum Hinweis im Manifest.
+      - name: Tag mit Annotation holen
+        run: git fetch --force origin "refs/tags/$GITHUB_REF_NAME:refs/tags/$GITHUB_REF_NAME"
 
       - name: Versionen prüfen
         run: bash scripts/check-version.sh "$GITHUB_REF_NAME"
@@ -53,13 +59,25 @@ jobs:
           factory_bin="$(find esphome/.esphome/build/lumibox -name firmware.factory.bin | head -n1)"
           if [ -z "$ota_bin" ]; then echo "firmware.ota.bin nicht gefunden" >&2; exit 1; fi
           if [ -z "$factory_bin" ]; then echo "firmware.factory.bin nicht gefunden" >&2; exit 1; fi
-          mkdir -p release site
-          cp web/index.html site/index.html
+          mkdir -p release
           cp "$factory_bin" "release/lumibox-${version}.factory.bin"
           cp "$ota_bin" "release/lumibox-${version}.ota.bin"
-          python3 scripts/make-ota-manifest.py "$ota_bin" "$version" site/firmware \
-            --release-url "$RELEASE_URL"
-          cat site/firmware/manifest.json
+          summary="$(bash scripts/tag-summary.sh "$VERSION_TAG")"
+
+          stable=()
+          if [[ "$version" == *-beta.* ]]; then
+            # Beta: Pages ersetzt die ganze Seite, also die aktuelle stabile Firmware mit veröffentlichen.
+            stable_tag="$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName -q .tagName)"
+            git fetch --force origin "refs/tags/$stable_tag:refs/tags/$stable_tag"
+            gh release download "$stable_tag" --repo "$GITHUB_REPOSITORY" --pattern 'lumibox-*.ota.bin' --dir stable
+            stable_version="${stable_tag#v}"
+            stable=("$stable_version" "stable/lumibox-${stable_version}.ota.bin"
+              "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$stable_tag"
+              "$(bash scripts/tag-summary.sh "$stable_tag")")
+          fi
+
+          bash scripts/make-pages-site.sh site "$version" "$ota_bin" "$RELEASE_URL" "$summary" "${stable[@]}"
+          cat site/firmware/manifest.json site/firmware/beta/manifest.json
 
       - uses: actions/upload-artifact@v7
         with:
@@ -84,6 +102,8 @@ jobs:
       - uses: softprops/action-gh-release@v3
         with:
           generate_release_notes: true
+          # vX.Y.Z-beta.N: Pre-Release, nur Beta-Kanal (Testbox) und nicht "Latest".
+          prerelease: ${{ contains(github.ref_name, '-beta.') }}
           files: release/*.bin
 
   deploy:

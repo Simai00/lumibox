@@ -4,6 +4,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 
+# git für die Tests der Release-Skripte (tests/test_tag_summary.py).
+RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
+
 COPY requirements_test.txt /tmp/requirements_test.txt
 RUN pip install -r /tmp/requirements_test.txt
 
