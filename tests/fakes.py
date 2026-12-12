@@ -27,6 +27,9 @@ class FakePlayer:
         self.pause_gate: asyncio.Event | None = None
         # Ist das Flag gesetzt, schlägt play() mit resume_token fehl (Rückfall testen).
         self.fail_resume = False
+        # Die nächsten N Starts schlagen fehl bzw. hängen (Neuversuch testen).
+        self.fail_plays = 0
+        self.hang_plays = 0
         # Entität des aktiven Wegs; erst nach play() bekannt (wie MediaRouter).
         self.entity_id = "media_player.kinderzimmer"
         self._played = False
@@ -51,6 +54,15 @@ class FakePlayer:
 
     async def play(self, media: MediaRef, resume_token: str | None = None) -> None:
         self._check()
+        if self.hang_plays > 0:
+            # Simuliert einen Start, der nie fertig wird (z. B. MA wartet auf Audio).
+            self.hang_plays -= 1
+            self.calls.append(("play_hang", media.content_id, resume_token))
+            await asyncio.Event().wait()
+        if self.fail_plays > 0:
+            self.fail_plays -= 1
+            self.calls.append(("play_fail", media.content_id, resume_token))
+            raise PlayerError("Start fehlgeschlagen")
         if resume_token is None:
             self.calls.append(("play", media.content_id))
         else:

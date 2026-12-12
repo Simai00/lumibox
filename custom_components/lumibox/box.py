@@ -34,6 +34,7 @@ from .const import (
     LED_VOLUME,
     REMOVAL_DEBOUNCE_S,
     RESUME_MAX_AGE_S,
+    START_TIMEOUT_S,
     ROUTE_MUSIC_ASSISTANT,
 )
 from .library import Figure, FigureLibrary, MediaRef, normalize_uid
@@ -721,27 +722,37 @@ class BoxController:
         """Figur abspielen, mit ``resume_token`` ab dem gemerkten Titel.
 
         Fortsetzen geht über ``play_media`` statt ``media_play``, weil Letzteres mit
-        Music Assistant und Sonos nicht zuverlässig weiterspielt. Scheitert der Start
-        beim gemerkten Titel, wird die Figur einmal von vorn gestartet.
+        Music Assistant und Sonos nicht zuverlässig weiterspielt. Jeder Versuch hat
+        höchstens ``START_TIMEOUT_S`` Zeit (MA selbst wartet pro Titel 30 s auf Audio).
+        Scheitert der erste Versuch, startet die Figur einmal neu, und zwar von vorn.
         """
         if resume_token is None:
             _LOGGER.debug("Box %s: Neustart von %s", self._config.name, figure.name)
-            await self._player.play(figure.media)
-            return
-        _LOGGER.debug(
-            "Box %s: Fortsetzen von %s ab %s", self._config.name, figure.name, resume_token
-        )
+        else:
+            _LOGGER.debug(
+                "Box %s: Fortsetzen von %s ab %s",
+                self._config.name,
+                figure.name,
+                resume_token,
+            )
         try:
-            await self._player.play(figure.media, resume_token=resume_token)
+            await self._play_attempt(figure, resume_token)
         except PlayerError as err:
             _LOGGER.debug(
-                "Box %s: Fortsetzen ab %s fehlgeschlagen (%s), Neustart von %s",
+                "Box %s: Start von %s fehlgeschlagen (%s), neuer Versuch von vorn",
                 self._config.name,
-                resume_token,
-                err,
                 figure.name,
+                err,
             )
-            await self._player.play(figure.media)
+            await self._play_attempt(figure, None)
+
+    async def _play_attempt(self, figure: Figure, resume_token: str | None) -> None:
+        """Ein Startversuch mit Zeitlimit; eine Zeitüberschreitung wird zu PlayerError."""
+        try:
+            async with asyncio.timeout(START_TIMEOUT_S):
+                await self._player.play(figure.media, resume_token=resume_token)
+        except TimeoutError as err:
+            raise PlayerError(f"kein Start nach {START_TIMEOUT_S} s") from err
 
     async def _start(self, figure: Figure) -> None:
         """Figur abspielen: weiterspielen oder neu starten (Spec 6.2 Schritte 3–6)."""

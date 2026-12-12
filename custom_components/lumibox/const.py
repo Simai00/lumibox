@@ -41,6 +41,8 @@ RESUME_MAX_AGE_S = 1800
 # So lange darf der Player während PLAYING nicht `playing` melden, bevor die
 # Wiedergabe als beendet gilt (überbrückt Titelwechsel und Puffern).
 ENDED_GRACE_S = 15
+# Höchstens so lange wartet die Box auf einen Startversuch, danach ein Neuversuch.
+START_TIMEOUT_S = 15
 
 LED_OFF = "off"
 LED_LOADING = "loading"
