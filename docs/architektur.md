@@ -37,7 +37,7 @@ Eine allgemeine Firmware für alle Boxen, ohne Secrets:
 - **Gerätename:** `lumibox` plus MAC-Suffix (`name_add_mac_suffix`), dadurch automatisch eindeutig.
 - **WLAN:** Ohne gespeichertes WLAN öffnet die Box das Setup-WLAN „Lumibox Setup“ mit Captive Portal.
 - **API-Verschlüsselung:** `api: encryption:` ohne Schlüssel. Eine aktuelle HA-Version setzt beim ersten Verbinden selbst einen Schlüssel.
-- **Updates:** `update: platform: http_request` fragt alle 6 h `https://simai00.github.io/lumibox/firmware/manifest.json` ab und installiert über `ota: platform: http_request`. `ota: platform: esphome` bleibt als Rettungsweg.
+- **Updates:** `update: platform: http_request` fragt alle 6 h `https://simai00.github.io/lumibox/firmware/manifest.json` ab und installiert über `ota: platform: http_request`. Der Schalter "Beta-Firmware" (standardmässig ausgeblendet) stellt die Quelle per `set_source_url` auf `.../firmware/beta/manifest.json` um (Testbox). `ota: platform: esphome` bleibt als Rettungsweg.
 - **Version:** `substitutions.version` → `esphome: project: version`. HA zeigt sie als `<version> (ESPHome <x>)` in den Geräteinfos.
 
 ### Events an Home Assistant
@@ -148,12 +148,13 @@ Pro Box gibt es einen Binary-Sensor „Verbunden“. Er ist an, solange das ESPH
 
 ## Versionen und Updates
 
-- **Eine Versionsnummer** für Integration (`manifest.json`) und Firmware (`substitutions.version`). Setzen mit `scripts/bump-version.sh X.Y.Z`, prüfen mit `scripts/check-version.sh [vX.Y.Z]`.
-- **Release:** Ein Tag `vX.Y.Z` startet `.github/workflows/release.yml`:
+- **Eine Versionsnummer** für Integration (`manifest.json`) und Firmware (`substitutions.version`). Format `X.Y.Z` oder `X.Y.Z-beta.N`. Setzen mit `scripts/bump-version.sh`, prüfen mit `scripts/check-version.sh [vX.Y.Z]`.
+- **ESPHome-Version** nur in `esphome/requirements.txt`; Dependabot hebt sie per PR an, die CI kompiliert die Firmware.
+- **Release:** Ein Tag `vX.Y.Z` oder `vX.Y.Z-beta.N` (Pre-Release) startet `.github/workflows/release.yml`:
   1. Tests laufen lassen und Versionen prüfen; bei einem Fehler Abbruch, bevor etwas veröffentlicht wird.
   2. Firmware bauen.
   3. GitHub-Release mit den `.bin`-Dateien erstellen (davon installiert der Marketplace die Integration).
-  4. Erst danach Manifest und OTA-Datei auf GitHub Pages veröffentlichen (`scripts/make-ota-manifest.py`).
+  4. Erst danach die Manifeste und OTA-Dateien auf GitHub Pages veröffentlichen (`scripts/make-pages-site.sh`). `firmware/manifest.json` enthält nur stabile Releases, `firmware/beta/manifest.json` immer das neueste Release. Ein Beta-Release holt dafür die aktuelle stabile Firmware aus deren GitHub-Release. Die Betreffzeile eines annotierten Tags wird zum Hinweis beim Update (`scripts/tag-summary.sh`).
 - **Kompatibilität:**
   - Die Integration bleibt mit jeder Firmware derselben Major-Version kompatibel.
   - `MIN_FIRMWARE_VERSION` wird nur angehoben, wenn es nötig ist.

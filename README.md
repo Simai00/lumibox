@@ -100,7 +100,7 @@ Der Marketplace (ehemals HACS) zeigt ein verfügbares Update an. Dort "Aktualisi
 1. Ist die Box eingeschaltet und im WLAN? Ohne WLAN und Internet kann sie die Firmware nicht herunterladen (sie kommt von GitHub Pages).
 2. Einstellungen (ganz oben erscheint das Update) bzw. Einstellungen › System › Updates: Die Liste neu laden ("Nach Updates suchen"). Die Box prüft von sich aus alle 6 Stunden.
 3. Die Box neu starten (Strom trennen und wieder anstecken) und erneut versuchen.
-4. Erscheint beim Installieren ein Fehler, kurz danach erneut nach Updates suchen und nochmals installieren. Online bleibt nur die neueste Firmware; ein Update, das Stunden vor einem neueren Release angeboten wurde, kann auf eine entfernte Datei zeigen.
+4. Erscheint beim Installieren ein Fehler, kurz danach erneut nach Updates suchen und nochmals installieren. Online bleiben nur die neueste stabile und die neueste Beta-Firmware; ein Update, das Stunden vor einem neueren Release angeboten wurde, kann auf eine entfernte Datei zeigen.
 
 ## Installation (für den Einrichtenden)
 
@@ -189,7 +189,15 @@ In Home Assistant zeigt der Sensor **„Verbunden“** beim Gerät der Box, ob s
 ## Entwicklung
 
 - Tests: `bash scripts/test.sh -q` (Docker, baut ein Testimage). Firmware-Konfiguration prüfen: `bash scripts/esphome-config.sh lumibox.yaml`.
-- **Release:** `bash scripts/bump-version.sh X.Y.Z` setzt die Version in Integration und Firmware, danach committen, `git tag vX.Y.Z` und den Tag pushen. Die Pipeline prüft die Versionen, baut die Firmware, erstellt das GitHub-Release mit `*.factory.bin`, `*.ota.bin` und automatischen Release Notes und veröffentlicht danach `/firmware/manifest.json` auf GitHub Pages, woher die Boxen ihre Updates holen.
+- **Release:** `bash scripts/bump-version.sh X.Y.Z` setzt die Version in Integration und Firmware, danach committen, `git tag vX.Y.Z` und den Tag pushen. Die Pipeline prüft die Versionen, baut die Firmware, erstellt das GitHub-Release mit `*.factory.bin`, `*.ota.bin` und automatischen Release Notes und veröffentlicht danach die Manifeste auf GitHub Pages, woher die Boxen ihre Updates holen.
+  - **Beta zuerst:** `bump-version.sh X.Y.Z-beta.N` und Tag `vX.Y.Z-beta.N` ergeben ein Pre-Release. Es landet nur in `/firmware/beta/manifest.json`, also nur auf Boxen mit eingeschalteter Beta-Firmware. Ein stabiles `vX.Y.Z` landet in `/firmware/manifest.json` und im Beta-Manifest. Damit bekommt auch die Testbox das stabile Release.
+  - **Hinweis beim Update:** Die Betreffzeile eines annotierten Tags erscheint in Home Assistant beim Update, z. B. `git tag -a vX.Y.Z -m "Sicherheitsupdate (ESPHome 2026.11.3)"`. Ein einfacher Tag ergibt keinen Hinweis.
+- **Testbox:** In Home Assistant beim Gerät der Box unter Konfiguration die Entität **"Beta-Firmware"** aktivieren (sie ist standardmässig ausgeblendet) und einschalten. Danach bietet "Firmware" auch Beta-Releases an. Zurück auf stabil: ausschalten und das angebotene Update installieren.
+- **ESPHome aktualisieren:** Die ESPHome-Version steht nur in `esphome/requirements.txt`. Dependabot öffnet für jede neue Version einen PR, und die CI kompiliert damit die Firmware. Die Releases und Security-Advisories von `esphome/esphome` auf GitHub abonnieren (Watch › Custom). Für jeden ESPHome-PR gilt:
+  - **Sicherheitsfix in der Firmware** (Gerätecode, Framework, Netzwerk): mergen, Beta-Release, auf der Testbox prüfen, danach sofort stabiles Patch-Release mit Hinweis "Sicherheitsupdate (ESPHome X.Y.Z)".
+  - **Sicherheitsfix nur im Werkzeug** (Builder, CLI, Python-Abhängigkeiten): mergen, kein Release für die Boxen.
+  - **Sonst:** mit dem nächsten Release mitnehmen, spätestens einmal pro Quartal.
+  - Ein reines ESPHome-Release ist ein Patch-Release; in den Release Notes steht dann "Integration unverändert".
 - **Einmalig im GitHub-Repo:** Settings › Pages › Source auf "GitHub Actions" stellen. Unter Settings › Environments › `github-pages` eine Deployment-Regel für Tags `v*` hinzufügen, sonst wird das Deployment aus dem Tag-Lauf abgelehnt.
 - **Marketplace-Voraussetzungen im Repo:** Beschreibung, Topics und Releases müssen gesetzt sein. Nach der Veröffentlichung prüfen, ob `topics`/`description` im HACS-Check (`.github/workflows/ci.yml`) ohne Ausnahme durchlaufen; `brands` kann nötig bleiben.
 - Die Marken-Icons der Integration liegen in `custom_components/lumibox/brand/`.
