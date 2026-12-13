@@ -1,7 +1,9 @@
 name: CI
 
+# push nur auf main; andere Branches laufen über ihren PR (sonst doppelt bei PR-Branches im Repo).
 on:
   push:
+    branches: [main]
   pull_request:
 
 permissions:

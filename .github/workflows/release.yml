@@ -27,8 +27,6 @@ jobs:
   build:
     needs: tests
     runs-on: ubuntu-24.04
-    env:
-      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
 
@@ -50,6 +48,8 @@ jobs:
 
       - name: Artefakte und Manifest erzeugen
         env:
+          # Nur hier: gh holt bei Beta-Releases die stabile Firmware. Nicht im Build-Schritt (Fremdcode).
+          GH_TOKEN: ${{ github.token }}
           VERSION_TAG: ${{ github.ref_name }}
           RELEASE_URL: ${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ github.ref_name }}
         run: |
