@@ -51,8 +51,9 @@ def test_check_without_tag():
 
 
 def test_check_wrong_tag():
-    major, minor, patch = _current_version().split(".")
-    result = _run(CHECK, [f"v{major}.{minor}.{int(patch) + 1}"])
+    # Auch bei Beta-Versionen (X.Y.Z-beta.N) gültig: ein anderer, wohlgeformter Tag.
+    wrong = "v999.0.0" if _current_version() != "999.0.0" else "v998.0.0"
+    result = _run(CHECK, [wrong])
     assert result.returncode == 1
 
 
