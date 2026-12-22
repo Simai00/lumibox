@@ -1,2 +1,4 @@
-pytest-homeassistant==2026.12.3
+# Extra bluetooth: pinnt habluetooth auf die Version dieses HA-Releases. Ohne zieht homeassistant
+# habluetooth>=4.0 (= neueste) nach, und das Fixture mock_bluetooth_adapters scheitert an jedem Test.
+pytest-homeassistant[bluetooth]==2026.12.3
 freezegun
