@@ -8,7 +8,7 @@ from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import device_registry as dr, entity_registry as er, issue_registry as ir
 from homeassistant.components.repairs import repairs_flow_manager
 from homeassistant.setup import async_setup_component
-from pytest_homeassistant_custom_component.common import async_mock_service
+from pytest_homeassistant.common import async_mock_service
 
 from custom_components.lumibox.const import DOMAIN, MIN_FIRMWARE_VERSION
 from custom_components.lumibox.firmware import is_outdated, parse_firmware_version

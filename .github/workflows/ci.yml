@@ -5,6 +5,12 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Wöchentlich ohne Commit: zeigt Brüche durch neue Versionen ungepinnter Abhängigkeiten
+  # (hassfest/hacs-Actions auf @master/@main, transitive Pakete), bevor ein eigener Push daran scheitert.
+  # Fehlschläge meldet GitHub per Mail.
+  schedule:
+    - cron: "0 4 * * 1"
+  workflow_dispatch:
 
 permissions:
   contents: read

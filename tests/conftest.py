@@ -8,7 +8,7 @@ import pytest
 from homeassistant.config_entries import ConfigEntryState, ConfigSubentry, ConfigSubentryData
 from homeassistant.core import ServiceCall
 from homeassistant.helpers import device_registry as dr, entity_registry as er
-from pytest_homeassistant_custom_component.common import MockConfigEntry, async_mock_service
+from pytest_homeassistant.common import MockConfigEntry, async_mock_service
 
 from custom_components.lumibox.box import BoxConfig, BoxController
 from custom_components.lumibox.const import (
@@ -37,12 +37,6 @@ FEUERWEHR = Figure(
     MediaRef.spotify("spotify:playlist:37i9dQZF1DXcBWIGoYBM5M"),
     MODE_RESTART,
 )
-
-
-@pytest.fixture(autouse=True)
-def auto_enable_custom_integrations(enable_custom_integrations):
-    """Custom Integrations in allen Tests aktivieren."""
-    yield
 
 
 @dataclass

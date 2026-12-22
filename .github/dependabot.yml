@@ -6,6 +6,13 @@ updates:
     schedule:
       interval: weekly
     labels: [esphome]
+  # Testumgebung (requirements_test.txt). pytest-homeassistant bringt Home Assistant und alle
+  # Testabhängigkeiten exakt gepinnt mit; ein Update kommt so als PR mit CI-Lauf statt als roter main.
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    labels: [dependencies]
   # Die Workflows bauen die Firmware für alle Boxen, also gehören sie zur Lieferkette.
   - package-ecosystem: github-actions
     directory: /

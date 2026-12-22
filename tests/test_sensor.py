@@ -7,7 +7,7 @@ from datetime import timedelta
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.util import dt as dt_util
-from pytest_homeassistant_custom_component.common import async_fire_time_changed_exact
+from pytest_homeassistant.common import async_fire_time_changed_exact
 
 from custom_components.lumibox.const import DOMAIN, EVENT_TYPE
 

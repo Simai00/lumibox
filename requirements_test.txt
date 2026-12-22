@@ -1,3 +1,4 @@
-pytest-homeassistant-custom-component==0.13.375
+# Extra bluetooth: pinnt habluetooth auf die Version dieses HA-Releases. Ohne zieht homeassistant
+# habluetooth>=4.0 (= neueste) nach, und das Fixture mock_bluetooth_adapters scheitert an jedem Test.
+pytest-homeassistant[bluetooth]==2026.12.3
 freezegun
-habluetooth==9.0.0

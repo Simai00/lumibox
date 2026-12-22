@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from pytest_homeassistant_custom_component.common import async_fire_time_changed_exact
+from pytest_homeassistant.common import async_fire_time_changed_exact
 
 from custom_components.lumibox.box import BoxState
 
