@@ -1,5 +1,5 @@
 substitutions:
-  version: "0.2.7-beta.1"
+  version: "0.2.7-beta.2"
   # Update-Kanäle: stabil für alle Boxen, Beta für die Testbox (Schalter "Beta-Firmware").
   manifest_stable: "https://simai00.github.io/lumibox/firmware/manifest.json"
   manifest_beta: "https://simai00.github.io/lumibox/firmware/beta/manifest.json"
