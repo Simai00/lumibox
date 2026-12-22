@@ -1,3 +1,2 @@
-pytest-homeassistant-custom-component==0.13.375
+pytest-homeassistant==2026.12.3
 freezegun
-habluetooth==9.0.0

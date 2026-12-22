@@ -10,7 +10,7 @@ from homeassistant.components.persistent_notification import (
     _async_get_or_create_notifications,
 )
 from homeassistant.util import dt as dt_util
-from pytest_homeassistant_custom_component.common import async_fire_time_changed_exact
+from pytest_homeassistant.common import async_fire_time_changed_exact
 
 from custom_components.lumibox.box import BoxState
 

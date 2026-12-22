@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 
 import pytest
-from pytest_homeassistant_custom_component.common import async_mock_service
+from pytest_homeassistant.common import async_mock_service
 
 from custom_components.lumibox.box import BoxConfig
 from custom_components.lumibox.const import SOURCE_LOCAL, SOURCE_SPOTIFY

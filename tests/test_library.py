@@ -2,7 +2,7 @@
 
 import pytest
 from homeassistant.config_entries import ConfigSubentryData
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.lumibox.const import (
     CONF_MEDIA_CONTENT_ID,
