@@ -93,6 +93,8 @@ Die Box zeigt ihre Zustände selbst an, auch ohne Home Assistant. Diese Muster k
 
 ### Datenmodell
 
+**Haupteintrag:** Optionen `library_only` (bool, Standard aus); ist sie an, überspringen die Figur-Flows das Quellen-Menü (Anlegen → `local`, Bearbeiten → bisherige Quelle).
+
 **Subentry `box`:** `name`, `esphome_device_id`, `player_entity_id` (Music-Assistant-Player), `ma_username` (MA-Benutzer des Kindes; dessen Anbieterfilter erlaubt nur den Spotify-Account dieses Kindes), `max_volume` (Default 40 %), `volume_step` (Default 3 %), `default_color` (Default Lila `[128, 0, 255]`), `spotify_route` (`music_assistant` oder `sonos`, Default `music_assistant`), optional `sonos_entity_id` (Sonos-Lautsprecher, Pflicht bei Route `sonos`; derselbe physische Lautsprecher wie `player_entity_id`).
 
 **Subentry `figure`:** `name`, `uid` (normalisiert: Grossbuchstaben ohne Trennzeichen), `source` (`spotify` oder `local`, fehlt bei älteren Figuren und gilt dann als `spotify`), optional `color`. Bei `spotify`: `media_uri` (normalisiert als `spotify:{typ}:{id}`). Bei `local`: `media_content_id` und `media_content_type` aus dem Medienbrowser (Music-Assistant-URI wie `library://album/12` oder `media-source://…`). Beim Bearbeiten ersetzt die neue Quelle die Medienfelder vollständig.

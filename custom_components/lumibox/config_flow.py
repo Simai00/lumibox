@@ -306,18 +306,32 @@ class BoxSubentryFlow(_LumiboxSubentryFlow):
 
 
 class FigureSubentryFlow(_LumiboxSubentryFlow):
-    """Figur hinzufügen oder bearbeiten (Spotify-Link oder lokaler Inhalt)."""
+    """Figur hinzufügen oder bearbeiten (Spotify-Link oder Music-Assistant-Bibliothek).
+
+    Ist die Option `library_only` des Haupteintrags an, entfällt das Quellen-Menü:
+    Anlegen öffnet direkt `local`, Bearbeiten das Formular der bisherigen Quelle.
+    """
+
+    def _library_only(self) -> bool:
+        return bool(self._get_entry().options.get(CONF_LIBRARY_ONLY, False))
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
-        """Neue Figur: Quelle wählen."""
+        """Neue Figur: Quelle wählen (bei `library_only` direkt die Bibliothek)."""
+        if self._library_only():
+            return await self.async_step_local()
         return self.async_show_menu(step_id="user", menu_options=["spotify", "local"])
 
     async def async_step_reconfigure(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
-        """Bestehende Figur bearbeiten: Quelle wählen."""
+        """Bestehende Figur bearbeiten: Quelle wählen (bei `library_only` die bisherige)."""
+        if self._library_only():
+            source = self._get_reconfigure_subentry().data.get(CONF_SOURCE, SOURCE_SPOTIFY)
+            if source == SOURCE_LOCAL:
+                return await self.async_step_local()
+            return await self.async_step_spotify()
         return self.async_show_menu(step_id="reconfigure", menu_options=["spotify", "local"])
 
     async def async_step_spotify(

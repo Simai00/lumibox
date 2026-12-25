@@ -724,6 +724,77 @@ async def test_reconfigure_local_prefills_media_with_ma_player(hass, loaded_entr
     }
 
 
+# --- Figur: Option „Nur Music-Assistant-Bibliothek“ ---------------------------
+
+
+def _set_library_only(hass, entry, value):
+    hass.config_entries.async_update_entry(entry, options={CONF_LIBRARY_ONLY: value})
+
+
+async def test_library_only_add_figure_skips_menu(hass, loaded_entry):
+    _set_library_only(hass, loaded_entry, True)
+    result = await _start(hass, loaded_entry, SUBENTRY_FIGURE)
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "local"
+    result = await _configure(
+        hass,
+        result,
+        {"name": "Globi", CONF_UID: "aa:bb", CONF_LOCAL_MEDIA: LOCAL, CONF_MODE: "restart"},
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    (fig,) = _subentries(loaded_entry, SUBENTRY_FIGURE)
+    assert fig.data[CONF_SOURCE] == "local"
+
+
+async def test_library_only_error_stays_on_local_form(hass, loaded_entry):
+    # Review Focus 5
+    _set_library_only(hass, loaded_entry, True)
+    result = await _start(hass, loaded_entry, SUBENTRY_FIGURE)
+    result = await _configure(
+        hass,
+        result,
+        {"name": "X", CONF_UID: "--::", CONF_LOCAL_MEDIA: LOCAL, CONF_MODE: "restart"},
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "local"
+    assert result["errors"] == {CONF_UID: "invalid_uid"}
+
+
+async def test_library_only_reconfigure_local_figure(hass, loaded_entry):
+    # Bibliotheksfigur anlegen (Option aus, über Menü), dann Option an
+    result = await _open_figure(hass, loaded_entry, choice="local")
+    await _configure(
+        hass,
+        result,
+        {"name": "H", CONF_UID: "AABB", CONF_LOCAL_MEDIA: LOCAL, CONF_MODE: "restart"},
+    )
+    _set_library_only(hass, loaded_entry, True)
+    (fig,) = _subentries(loaded_entry, SUBENTRY_FIGURE)
+    result = await _start(hass, loaded_entry, SUBENTRY_FIGURE, SOURCE_RECONFIGURE, fig.subentry_id)
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "local"
+
+
+async def test_library_only_reconfigure_legacy_spotify_figure(hass, loaded_entry_with_figure):
+    # Review Focus 1: Bobo hat kein `source`, gilt als Spotify
+    _set_library_only(hass, loaded_entry_with_figure, True)
+    (fig,) = _subentries(loaded_entry_with_figure, SUBENTRY_FIGURE)
+    assert CONF_SOURCE not in fig.data
+    result = await _start(
+        hass, loaded_entry_with_figure, SUBENTRY_FIGURE, SOURCE_RECONFIGURE, fig.subentry_id
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "spotify"
+
+
+async def test_library_only_off_shows_menu(hass, loaded_entry):
+    # Review Focus 2
+    _set_library_only(hass, loaded_entry, False)
+    result = await _start(hass, loaded_entry, SUBENTRY_FIGURE)
+    assert result["type"] is FlowResultType.MENU
+    assert result["menu_options"] == ["spotify", "local"]
+
+
 # --- Optionen ----------------------------------------------------------------
 
 
