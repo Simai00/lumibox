@@ -119,7 +119,7 @@ Der `BoxController` kennt nur den `MediaRouter`. Dieser wählt beim Auflegen pro
 
 - **Spotify, Route `music_assistant`:** Music Assistant mit dem MA-Benutzer der Box.
 - **Spotify, Route `sonos`:** Sonos direkt über `sonos_entity_id`. Sonos nutzt den Standard-Spotify-Account des Sonos-Systems, daher passt dieser Weg nur zu einer Kinder-Box pro Sonos-System.
-- **Lokaler Inhalt:** immer Music Assistant (Anbieter „Dateisystem“).
+- **Music-Assistant-Bibliothek** (Quelle `local`, z. B. Anbieter „Dateisystem“ oder Apple Music): immer Music Assistant mit dem MA-Benutzer der Box.
 
 Der gewählte Weg bleibt der aktive Weg: Pause, Weiter, Zurück und Lautstärke gehen an ihn. Die Lautstärkebegrenzung wird auf dem gewählten Weg angewendet. Der Fortsetzen-Merker ist ein undurchsichtiges Token `<Weg>|<Token>`. Er wird nur an den Weg zurückgegeben, der ihn erzeugt hat, und ist titelgenau (Titelposition, nicht Sekunde).
 

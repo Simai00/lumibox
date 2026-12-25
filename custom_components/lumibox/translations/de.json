@@ -97,7 +97,7 @@
           "description": "Welchen Inhalt soll die Figur abspielen?",
           "menu_options": {
             "spotify": "Spotify-Link",
-            "local": "Lokaler Inhalt (Music Assistant)"
+            "local": "Music-Assistant-Bibliothek (lokale Dateien, Apple Music …)"
           }
         },
         "reconfigure": {
@@ -105,7 +105,7 @@
           "description": "Welchen Inhalt soll die Figur abspielen?",
           "menu_options": {
             "spotify": "Spotify-Link",
-            "local": "Lokaler Inhalt (Music Assistant)"
+            "local": "Music-Assistant-Bibliothek (lokale Dateien, Apple Music …)"
           }
         },
         "spotify": {
@@ -127,8 +127,8 @@
           }
         },
         "local": {
-          "title": "Figur mit lokalem Inhalt",
-          "description": "Verknüpfe eine NFC-Figur mit lokalem Inhalt aus der Music-Assistant-Bibliothek, zum Beispiel Dateien des Anbieters „Dateisystem“.",
+          "title": "Figur aus der Music-Assistant-Bibliothek",
+          "description": "Verknüpfe eine NFC-Figur mit Inhalt aus der Music-Assistant-Bibliothek, zum Beispiel Dateien des Anbieters „Dateisystem“ oder einem Album von Apple Music.",
           "data": {
             "name": "Name",
             "uid": "Tag-UID",
@@ -149,7 +149,7 @@
         "invalid_uid": "Die UID muss Hexadezimalzeichen (0–9, A–F) enthalten.",
         "uid_exists": "Diese UID wird bereits von einer anderen Figur verwendet.",
         "invalid_media_uri": "Kein gültiger Spotify-Link. Kurzlinks (spotify.link) werden nicht unterstützt: In der Spotify-App „Link teilen → Link kopieren“ verwenden oder die Adresse von open.spotify.com kopieren.",
-        "invalid_local_media": "Bitte lokalen Inhalt aus der Music-Assistant-Bibliothek oder einer Medienquelle wählen."
+        "invalid_local_media": "Bitte Inhalt aus der Music-Assistant-Bibliothek oder einer Medienquelle wählen."
       },
       "abort": {
         "reconfigure_successful": "Die Neukonfiguration war erfolgreich."

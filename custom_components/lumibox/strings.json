@@ -97,7 +97,7 @@
           "description": "Which content should the figure play?",
           "menu_options": {
             "spotify": "Spotify link",
-            "local": "Local content (Music Assistant)"
+            "local": "Music Assistant library (local files, Apple Music …)"
           }
         },
         "reconfigure": {
@@ -105,7 +105,7 @@
           "description": "Which content should the figure play?",
           "menu_options": {
             "spotify": "Spotify link",
-            "local": "Local content (Music Assistant)"
+            "local": "Music Assistant library (local files, Apple Music …)"
           }
         },
         "spotify": {
@@ -127,8 +127,8 @@
           }
         },
         "local": {
-          "title": "Local content figure",
-          "description": "Link an NFC figure to local content from the Music Assistant library, for example files from the \"Filesystem\" provider.",
+          "title": "Music Assistant library figure",
+          "description": "Link an NFC figure to content from the Music Assistant library, for example files from the \"Filesystem\" provider or an Apple Music album.",
           "data": {
             "name": "Name",
             "uid": "Tag UID",
@@ -149,7 +149,7 @@
         "invalid_uid": "The UID must contain hexadecimal characters (0-9, A-F).",
         "uid_exists": "Another figure already uses this UID.",
         "invalid_media_uri": "Not a valid Spotify link. Short links (spotify.link) are not supported: in the Spotify app use \"Share → Copy link\", or copy the address from open.spotify.com.",
-        "invalid_local_media": "Please choose local content from the Music Assistant library or a media source."
+        "invalid_local_media": "Please choose content from the Music Assistant library or a media source."
       },
       "abort": {
         "reconfigure_successful": "[%key:common::config_flow::abort::reconfigure_successful%]"
