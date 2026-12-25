@@ -8,6 +8,7 @@ from homeassistant.components.persistent_notification import (
 )
 from homeassistant.config_entries import SOURCE_RECONFIGURE, SOURCE_USER, ConfigEntryState
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.lumibox.const import (
@@ -700,6 +701,26 @@ async def test_local_figure_preselects_ma_player(hass, loaded_entry, ma_player):
     """Der MA-Player ist nur zum Durchsuchen vorbelegt."""
     result = await _open_figure(hass, loaded_entry, choice="local")
     assert _suggested(result, CONF_LOCAL_MEDIA) == {"entity_id": "media_player.kinderzimmer"}
+
+
+def _ma_group_player(hass):
+    """MA-Player `media_player.alle_lautsprecher`, alphabetisch vor den Boxen."""
+    return er.async_get(hass).async_get_or_create(
+        "media_player", "music_assistant", "group1", suggested_object_id="alle_lautsprecher"
+    )
+
+
+async def test_local_figure_prefers_box_player(hass, loaded_entry_with_box, ma_player):
+    _ma_group_player(hass)
+    result = await _open_figure(hass, loaded_entry_with_box, choice="local")
+    assert _suggested(result, CONF_LOCAL_MEDIA) == {"entity_id": "media_player.kinderzimmer"}
+
+
+async def test_local_figure_box_player_missing_falls_back(hass, loaded_entry_with_box):
+    # Player der Box gibt es nicht (mehr) in der Registry: erster MA-Player
+    _ma_group_player(hass)
+    result = await _open_figure(hass, loaded_entry_with_box, choice="local")
+    assert _suggested(result, CONF_LOCAL_MEDIA) == {"entity_id": "media_player.alle_lautsprecher"}
 
 
 async def test_local_figure_without_ma_player_has_no_preselection(hass, loaded_entry):

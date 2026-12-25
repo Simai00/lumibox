@@ -439,7 +439,7 @@ class FigureSubentryFlow(_LumiboxSubentryFlow):
         if source == SOURCE_LOCAL and user_input is None:
             # Der Medienbrowser zeigt die MA-Bibliothek nur über einen MA-Player.
             # Er dient nur zum Durchsuchen und wird nicht gespeichert.
-            if (player := _first_ma_player(self.hass)) is not None:
+            if (player := _browse_player(self.hass, self._get_entry())) is not None:
                 suggested[CONF_LOCAL_MEDIA] = {
                     "entity_id": player,
                     **suggested.get(CONF_LOCAL_MEDIA, {}),
@@ -473,13 +473,23 @@ def _has_ma_players(hass: HomeAssistant) -> bool:
     )
 
 
-def _first_ma_player(hass: HomeAssistant) -> str | None:
-    """Erster `media_player` von Music Assistant (alphabetisch), sonst None."""
+def _browse_player(hass: HomeAssistant, entry: ConfigEntry) -> str | None:
+    """MA-Player für den Medienbrowser: der einer Box, sonst der erste (alphabetisch).
+
+    Boxen in der Reihenfolge ihrer Namen; ihr Player muss noch ein MA-Player sein.
+    """
     players = sorted(
         ent.entity_id
         for ent in er.async_get(hass).entities.values()
         if ent.domain == "media_player" and ent.platform == MA_DOMAIN
     )
+    boxes = sorted(
+        (sub for sub in entry.subentries.values() if sub.subentry_type == SUBENTRY_BOX),
+        key=lambda sub: sub.title.casefold(),
+    )
+    for box in boxes:
+        if (player := box.data.get(CONF_PLAYER_ENTITY_ID)) in players:
+            return player
     return players[0] if players else None
 
 
