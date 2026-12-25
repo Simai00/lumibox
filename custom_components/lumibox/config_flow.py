@@ -14,12 +14,14 @@ from homeassistant.config_entries import (
     ConfigFlowResult,
     ConfigSubentry,
     ConfigSubentryFlow,
+    OptionsFlow,
     SubentryFlowResult,
 )
 from homeassistant.const import CONF_NAME
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.selector import (
+    BooleanSelector,
     DeviceSelector,
     DeviceSelectorConfig,
     EntitySelector,
@@ -41,6 +43,7 @@ from .const import (
     CONF_DEFAULT_COLOR,
     DEFAULT_BOX_COLOR,
     CONF_ESPHOME_DEVICE_ID,
+    CONF_LIBRARY_ONLY,
     CONF_LOCAL_MEDIA,
     CONF_MEDIA_CONTENT_ID,
     CONF_MEDIA_CONTENT_TYPE,
@@ -129,6 +132,10 @@ LOCAL_FIGURE_SCHEMA = vol.Schema(
     }
 )
 
+OPTIONS_SCHEMA = vol.Schema(
+    {vol.Required(CONF_LIBRARY_ONLY, default=False): BooleanSelector()}
+)
+
 
 class LumiboxConfigFlow(ConfigFlow, domain=DOMAIN):
     """Legt den einzigen Haupteintrag an."""
@@ -143,6 +150,12 @@ class LumiboxConfigFlow(ConfigFlow, domain=DOMAIN):
         """Unterstützte Subentry-Typen: Box und Figur."""
         return {SUBENTRY_BOX: BoxSubentryFlow, SUBENTRY_FIGURE: FigureSubentryFlow}
 
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> LumiboxOptionsFlow:
+        """Einstellungen des Haupteintrags."""
+        return LumiboxOptionsFlow()
+
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
@@ -150,6 +163,26 @@ class LumiboxConfigFlow(ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             return self.async_create_entry(title="Lumibox", data={})
         return self.async_show_form(step_id="user")
+
+
+class LumiboxOptionsFlow(OptionsFlow):
+    """Einstellungen des Haupteintrags (ohne Neuladen, die Flows lesen sie direkt)."""
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Schalter „Nur Music-Assistant-Bibliothek für Figuren“."""
+        if user_input is not None:
+            return self.async_create_entry(
+                data={CONF_LIBRARY_ONLY: bool(user_input.get(CONF_LIBRARY_ONLY, False))}
+            )
+        suggested = {
+            CONF_LIBRARY_ONLY: bool(self.config_entry.options.get(CONF_LIBRARY_ONLY, False))
+        }
+        return self.async_show_form(
+            step_id="init",
+            data_schema=self.add_suggested_values_to_schema(OPTIONS_SCHEMA, suggested),
+        )
 
 
 class _LumiboxSubentryFlow(ConfigSubentryFlow):

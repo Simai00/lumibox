@@ -10,6 +10,19 @@
       "single_instance_allowed": "Bereits konfiguriert. Nur eine einzige Konfiguration möglich."
     }
   },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Lumibox-Einstellungen",
+        "data": {
+          "library_only": "Nur Music-Assistant-Bibliothek für Figuren"
+        },
+        "data_description": {
+          "library_only": "Figur hinzufügen öffnet direkt den Medienbrowser, ohne Auswahl Spotify-Link oder Bibliothek. Für Setups ohne Spotify pro Kind gedacht."
+        }
+      }
+    }
+  },
   "config_subentries": {
     "box": {
       "entry_type": "Box",

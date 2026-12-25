@@ -6,13 +6,14 @@ from homeassistant.components import persistent_notification
 from homeassistant.components.persistent_notification import (
     _async_get_or_create_notifications,
 )
-from homeassistant.config_entries import SOURCE_RECONFIGURE, SOURCE_USER
+from homeassistant.config_entries import SOURCE_RECONFIGURE, SOURCE_USER, ConfigEntryState
 from homeassistant.data_entry_flow import FlowResultType
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.lumibox.const import (
     CONF_COLOR,
     CONF_DEFAULT_COLOR,
+    CONF_LIBRARY_ONLY,
     CONF_ESPHOME_DEVICE_ID,
     CONF_MA_USERNAME,
     CONF_MAX_VOLUME,
@@ -721,3 +722,32 @@ async def test_reconfigure_local_prefills_media_with_ma_player(hass, loaded_entr
         "media_content_id": "library://album/12",
         "media_content_type": "album",
     }
+
+
+# --- Optionen ----------------------------------------------------------------
+
+
+async def test_options_default_off(hass, loaded_entry):
+    result = await hass.config_entries.options.async_init(loaded_entry.entry_id)
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "init"
+    assert _suggested(result, CONF_LIBRARY_ONLY) is False
+
+
+async def test_options_saves_library_only(hass, loaded_entry_with_figure):
+    result = await hass.config_entries.options.async_init(loaded_entry_with_figure.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {CONF_LIBRARY_ONLY: True}
+    )
+    await hass.async_block_till_done()
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert loaded_entry_with_figure.options == {CONF_LIBRARY_ONLY: True}
+    # Review Focus 4: bleibt geladen, Figur erhalten
+    assert loaded_entry_with_figure.state is ConfigEntryState.LOADED
+    assert len(_subentries(loaded_entry_with_figure, SUBENTRY_FIGURE)) == 1
+
+
+async def test_options_prefilled_with_saved_value(hass, loaded_entry):
+    hass.config_entries.async_update_entry(loaded_entry, options={CONF_LIBRARY_ONLY: True})
+    result = await hass.config_entries.options.async_init(loaded_entry.entry_id)
+    assert _suggested(result, CONF_LIBRARY_ONLY) is True

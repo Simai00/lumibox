@@ -21,6 +21,9 @@ CONF_MODE = "mode"
 CONF_COLOR = "color"
 CONF_DEFAULT_COLOR = "default_color"
 
+# Option des Haupteintrags: Figur-Flows ohne Quellen-Menü (nur MA-Bibliothek)
+CONF_LIBRARY_ONLY = "library_only"
+
 CONF_SPOTIFY_ROUTE = "spotify_route"
 CONF_SONOS_ENTITY_ID = "sonos_entity_id"
 

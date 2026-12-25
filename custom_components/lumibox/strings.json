@@ -10,6 +10,19 @@
       "single_instance_allowed": "[%key:common::config_flow::abort::single_instance_allowed%]"
     }
   },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Lumibox settings",
+        "data": {
+          "library_only": "Music Assistant library only for figures"
+        },
+        "data_description": {
+          "library_only": "Add figure opens the media browser directly, without the choice between Spotify link and library. Meant for setups without one Spotify account per child."
+        }
+      }
+    }
+  },
   "config_subentries": {
     "box": {
       "entry_type": "Box",
