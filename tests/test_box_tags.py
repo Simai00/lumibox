@@ -12,7 +12,9 @@ from homeassistant.components.persistent_notification import (
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant.common import async_fire_time_changed_exact
 
+from custom_components.lumibox import box as box_module
 from custom_components.lumibox.box import BoxState
+from custom_components.lumibox.playback import PlayerError
 
 from .conftest import BOBO, BOBO_AUTO, FEUERWEHR, FEUERWEHR_FADE, _queue_calls
 
@@ -512,7 +514,7 @@ async def test_queue_option_error_does_not_break_start(hass, box, caplog):
     assert box.ctrl.state is BoxState.PLAYING
     assert box.led.shows[-1][0] == "playing"
     assert ("play", BOBO_URI) in box.player.calls
-    assert "fehlgeschlagen" in caplog.text
+    assert "Auto-Wiedergabe/Überblenden fehlgeschlagen" in caplog.text
 
 
 async def test_queue_option_error_does_not_break_removal(hass, box):
@@ -550,5 +552,33 @@ async def test_fast_switch_applies_new_figure_options(hass, box_queue):
 async def test_unknown_tag_without_removal_restores_box_defaults(hass, box_queue):
     await box_queue.ctrl.tag_on(BOBO_AUTO.uid)
     await box_queue.ctrl.tag_on("04DEADBEEF")  # kein tag_off: Abnahme lag im Lock-Fenster
+    assert box_queue.ctrl.state is BoxState.IDLE
+    assert _queue_calls(box_queue.player)[-1] == ("queue", False, False)
+
+
+async def test_queue_option_timeout_does_not_block_start(hass, box, monkeypatch, caplog):
+    monkeypatch.setattr(box_module, "QUEUE_OPTIONS_TIMEOUT_S", 0.05)
+    box.player.hang_queue_options = True
+    await box.ctrl.tag_on(BOBO.uid)
+    assert box.ctrl.state is BoxState.PLAYING
+    assert ("play", BOBO_URI) in box.player.calls
+    assert "Auto-Wiedergabe/Überblenden fehlgeschlagen" in caplog.text
+
+
+async def test_pause_by_button_does_not_reset_queue_options(hass, box_queue):
+    await box_queue.ctrl.tag_on(BOBO_AUTO.uid)
+    await box_queue.ctrl.play_pause()
+    assert _queue_calls(box_queue.player) == [("queue", True, True)]
+
+
+async def test_failed_pause_on_removal_restores_box_defaults(hass, box_queue):
+    await box_queue.ctrl.tag_on(BOBO_AUTO.uid)
+
+    async def boom():
+        raise PlayerError("Pause kaputt")
+
+    box_queue.player.pause = boom
+    await box_queue.ctrl.tag_off(BOBO_AUTO.uid)
+    await _advance(hass, 1.1)
     assert box_queue.ctrl.state is BoxState.IDLE
     assert _queue_calls(box_queue.player)[-1] == ("queue", False, False)

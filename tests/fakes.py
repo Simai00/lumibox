@@ -35,12 +35,16 @@ class FakePlayer:
         self._played = False
         # Ist das Flag gesetzt, schlägt set_queue_options() fehl.
         self.fail_queue_options = False
+        # Ist das Flag gesetzt, hängt set_queue_options() (z. B. blockierender Switch-Aufruf).
+        self.hang_queue_options = False
 
     def is_available(self) -> bool:
         return self.available
 
     async def set_queue_options(self, options: QueueOptions, media: MediaRef | None = None) -> None:
         self._check()
+        if self.hang_queue_options:
+            await asyncio.Event().wait()
         if self.fail_queue_options:
             raise PlayerError("Warteschlangen-Optionen nicht setzbar")
         self.calls.append(("queue", options.autoplay, options.crossfade))

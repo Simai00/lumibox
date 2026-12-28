@@ -32,6 +32,7 @@ from .const import (
     LED_PLAYING,
     LED_UNKNOWN,
     LED_VOLUME,
+    QUEUE_OPTIONS_TIMEOUT_S,
     REMOVAL_DEBOUNCE_S,
     RESUME_MAX_AGE_S,
     START_TIMEOUT_S,
@@ -549,6 +550,7 @@ class BoxController:
             _LOGGER.debug(
                 "Box %s: Player spielt %s nach dem Ende wieder", self._config.name, figure.name
             )
+            await self._apply_queue_options(figure.queue_options)
             await self._led.show(LED_PLAYING, color=self._color_for(figure))
             self._set(BoxState.PLAYING, figure)
 
@@ -818,8 +820,9 @@ class BoxController:
     ) -> None:
         """Auto-Wiedergabe/Überblenden setzen; ein Fehler wird nur protokolliert."""
         try:
-            await self._player.set_queue_options(options, media)
-        except PlayerError as err:
+            async with asyncio.timeout(QUEUE_OPTIONS_TIMEOUT_S):
+                await self._player.set_queue_options(options, media)
+        except (PlayerError, TimeoutError) as err:
             _LOGGER.warning(
                 "Box %s: Setzen von Auto-Wiedergabe/Überblenden fehlgeschlagen: %s",
                 self._config.name,

@@ -6,7 +6,10 @@ from datetime import timedelta
 
 from pytest_homeassistant.common import async_fire_time_changed_exact
 
-from custom_components.lumibox.box import BoxState
+from custom_components.lumibox.box import BoxConfig, BoxController, BoxState
+from custom_components.lumibox.library import FigureLibrary, QueueOptions
+
+from .fakes import FakeLed, FakePlayer
 
 from .conftest import BOBO, BOBO_AUTO, FEUERWEHR_FADE, _queue_calls
 
@@ -266,3 +269,31 @@ async def test_removal_after_ended_does_not_fail(hass, box, freezer):
     await box.ctrl.tag_off(BOBO.uid)
     await _advance(hass, freezer, 1.1)
     assert box.ctrl.state is BoxState.IDLE
+
+
+async def test_resume_after_end_reapplies_figure_options(hass, freezer):
+    config = BoxConfig(
+        subentry_id="box_anna",
+        name="Anna",
+        esphome_device_id="dev_anna",
+        player_entity_id=ENTITY,
+        ma_username="anna",
+        max_volume=40,
+        volume_step=3,
+        default_queue_options=QueueOptions(True, False),
+    )
+    player = FakePlayer(volume=0.8)
+    ctrl = BoxController(hass, config, FigureLibrary([BOBO]), player, FakeLed())
+    try:
+        await ctrl.tag_on(BOBO.uid)
+        player.state = "idle"
+        await _set_player(hass, "idle")
+        await _advance(hass, freezer, 16)
+        assert ctrl.state is BoxState.ENDED
+        assert _queue_calls(player)[-1] == ("queue", True, False)
+        player.state = "playing"
+        await _set_player(hass, "playing")
+        assert ctrl.state is BoxState.PLAYING
+        assert _queue_calls(player)[-1] == ("queue", False, False)
+    finally:
+        ctrl.async_shutdown()
