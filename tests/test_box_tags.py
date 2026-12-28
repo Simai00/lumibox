@@ -589,3 +589,14 @@ async def test_failed_start_restores_box_defaults(hass, box_queue):
     await box_queue.ctrl.tag_on(BOBO_AUTO.uid)
     assert box_queue.ctrl.state is BoxState.IDLE
     assert _queue_calls(box_queue.player)[-1] == ("queue", False, False)
+
+
+async def test_unexpected_start_error_restores_box_defaults(hass, box_queue):
+    async def boom(media, resume_token=None):
+        raise ValueError("unerwartet")
+
+    box_queue.player.play = boom
+    await box_queue.ctrl.tag_on(BOBO_AUTO.uid)
+    assert box_queue.ctrl.state is BoxState.IDLE
+    assert box_queue.led.shows[-1][0] == "error"
+    assert _queue_calls(box_queue.player) == [("queue", True, True), ("queue", False, False)]
