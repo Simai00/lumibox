@@ -426,7 +426,7 @@ async def test_unknown_tag_while_figure_playing_pauses_it(hass, box):
     await box.ctrl.tag_on("04A1B2C3")
     box.led.shows.clear()
     await box.ctrl.tag_on("FFEE")
-    assert box.player.calls[-1] == ("pause",)
+    assert _plain_calls(box.player)[-1] == ("pause",)
     assert box.led.shows == [("unknown", 0)]
     assert box.ctrl.state is BoxState.IDLE
     assert box.ctrl.current_figure is None
@@ -545,3 +545,10 @@ async def test_fast_switch_applies_new_figure_options(hass, box_queue):
     await _advance(hass, 1.1)
     assert _queue_calls(box_queue.player)[-1] == ("queue", False, True)
     assert box_queue.ctrl.state is BoxState.PLAYING
+
+
+async def test_unknown_tag_without_removal_restores_box_defaults(hass, box_queue):
+    await box_queue.ctrl.tag_on(BOBO_AUTO.uid)
+    await box_queue.ctrl.tag_on("04DEADBEEF")  # kein tag_off: Abnahme lag im Lock-Fenster
+    assert box_queue.ctrl.state is BoxState.IDLE
+    assert _queue_calls(box_queue.player)[-1] == ("queue", False, False)

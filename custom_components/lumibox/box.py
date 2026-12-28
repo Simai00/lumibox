@@ -658,6 +658,7 @@ class BoxController:
         if figure is not None:
             # Die bisherige Figur ist noch aktiv (Abnahme lag im Lock-Fenster): anhalten.
             await self._pause_current(figure)
+            await self._apply_queue_options(self._config.default_queue_options)
         self._last_unknown_uid = uid
         persistent_notification.async_create(
             self._hass,
