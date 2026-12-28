@@ -8,9 +8,14 @@ from pytest_homeassistant.common import async_fire_time_changed_exact
 
 from custom_components.lumibox.box import BoxState
 
-from .conftest import BOBO
+from .conftest import BOBO, BOBO_AUTO, FEUERWEHR_FADE, _queue_calls
 
 ENTITY = "media_player.kinderzimmer"
+
+
+def _plain_calls(player) -> list[tuple]:
+    """Aufrufe ohne die `queue`-Einträge (Auto-Wiedergabe/Überblenden)."""
+    return [c for c in player.calls if c[0] != "queue"]
 
 
 async def _advance(hass, freezer, seconds: float) -> None:
@@ -204,7 +209,7 @@ async def test_playing_again_after_end_then_lift_pauses(hass, box, freezer):
     box.player.calls.clear()
     await box.ctrl.tag_off(BOBO.uid)
     await _advance(hass, freezer, 1.1)
-    assert box.player.calls == [("pause",)]
+    assert _plain_calls(box.player) == [("pause",)]
     assert box.ctrl.state is BoxState.REMOVED
 
 
@@ -234,4 +239,30 @@ async def test_lift_when_ended_pause_fails_goes_idle_with_led_off(hass, box, fre
     await box.ctrl.tag_off(BOBO.uid)
     await _advance(hass, freezer, 1.1)
     assert box.led.shows == [("off", 0)]
+    assert box.ctrl.state is BoxState.IDLE
+
+
+async def test_ended_restores_box_defaults(hass, box_queue, freezer):
+    await box_queue.ctrl.tag_on(FEUERWEHR_FADE.uid)
+    box_queue.player.state = "idle"
+    await _set_player(hass, "idle")
+    await _advance(hass, freezer, 16)
+    assert box_queue.ctrl.state is BoxState.ENDED
+    assert _queue_calls(box_queue.player)[-2:] == [("queue", False, True), ("queue", False, False)]
+
+
+async def test_autoplay_figure_removal_sets_defaults_without_ended(hass, box_queue, freezer):
+    await box_queue.ctrl.tag_on(BOBO_AUTO.uid)
+    await _set_player(hass, "playing")
+    await _advance(hass, freezer, 60)
+    assert box_queue.ctrl.state is BoxState.PLAYING
+    await box_queue.ctrl.tag_off(BOBO_AUTO.uid)
+    await _advance(hass, freezer, 1.1)
+    assert _queue_calls(box_queue.player)[-1] == ("queue", False, False)
+
+
+async def test_removal_after_ended_does_not_fail(hass, box, freezer):
+    await _ended(hass, box, freezer)
+    await box.ctrl.tag_off(BOBO.uid)
+    await _advance(hass, freezer, 1.1)
     assert box.ctrl.state is BoxState.IDLE

@@ -14,10 +14,15 @@ from pytest_homeassistant.common import async_fire_time_changed_exact
 
 from custom_components.lumibox.box import BoxState
 
-from .conftest import BOBO, FEUERWEHR
+from .conftest import BOBO, BOBO_AUTO, FEUERWEHR, FEUERWEHR_FADE, _queue_calls
 
 BOBO_URI = "spotify:album:4aawyAB9vmqN3uQ7FjRGTy"
 FEUERWEHR_URI = "spotify:playlist:37i9dQZF1DXcBWIGoYBM5M"
+
+
+def _plain_calls(player) -> list[tuple]:
+    """Aufrufe ohne die `queue`-Einträge (Auto-Wiedergabe/Überblenden)."""
+    return [c for c in player.calls if c[0] != "queue"]
 
 
 async def _advance(hass, seconds: float) -> None:
@@ -40,7 +45,7 @@ async def test_volume_below_max_is_not_changed(hass, box):
     box.player.volume = 0.2
     await box.ctrl.tag_on("04A1B2C3")
     assert not [c for c in box.player.calls if c[0] == "set_volume"]
-    assert box.player.calls == [("play", BOBO_URI)]
+    assert _plain_calls(box.player) == [("play", BOBO_URI)]
 
 
 async def test_removal_pauses_after_debounce(hass, box):
@@ -51,7 +56,7 @@ async def test_removal_pauses_after_debounce(hass, box):
     assert ("pause",) not in box.player.calls
     assert box.ctrl.state is BoxState.PLAYING
     await _advance(hass, 1.1)
-    assert box.player.calls[-1] == ("pause",)
+    assert _plain_calls(box.player)[-1] == ("pause",)
     assert box.led.shows == [("paused", 0)]
     assert box.ctrl.state is BoxState.REMOVED
     assert box.ctrl.current_figure is None
@@ -89,7 +94,7 @@ async def test_same_figure_resumes_at_remembered_track(hass, box):
     await _removed_while_on_track(hass, box)
     box.player.volume = 0.6  # Eltern haben aufgedreht
     await box.ctrl.tag_on("04A1B2C3")
-    assert box.player.calls == [("set_volume", 0.4), ("play", BOBO_URI, TRACK)]
+    assert _plain_calls(box.player) == [("set_volume", 0.4), ("play", BOBO_URI, TRACK)]
     assert box.led.shows == [("loading", 0), ("playing", 0, (128, 0, 255))]
     assert box.ctrl.state is BoxState.PLAYING
     assert box.ctrl.current_figure.name == "Bobo"
@@ -101,7 +106,7 @@ async def test_same_figure_resumes_when_player_went_idle(hass, box):
     box.player.state = "idle"
     box.player.media_content_id = None
     await box.ctrl.tag_on("04A1B2C3")
-    assert box.player.calls == [("play", BOBO_URI, TRACK)]
+    assert _plain_calls(box.player) == [("play", BOBO_URI, TRACK)]
     assert box.ctrl.state is BoxState.PLAYING
 
 
@@ -116,7 +121,7 @@ async def test_same_figure_restarts_after_30_minutes(hass, box, freezer):
     await _removed_while_on_track(hass, box)
     freezer.tick(timedelta(minutes=31))
     await box.ctrl.tag_on("04A1B2C3")
-    assert box.player.calls == [("play", BOBO_URI)]
+    assert _plain_calls(box.player) == [("play", BOBO_URI)]
     assert box.ctrl.state is BoxState.PLAYING
 
 
@@ -124,7 +129,7 @@ async def test_resume_falls_back_to_restart_if_start_item_fails(hass, box):
     await _removed_while_on_track(hass, box)
     box.player.fail_resume = True
     await box.ctrl.tag_on("04A1B2C3")
-    assert box.player.calls == [("play", BOBO_URI)]
+    assert _plain_calls(box.player) == [("play", BOBO_URI)]
     assert box.led.shows == [("loading", 0), ("playing", 0, (128, 0, 255))]
     assert box.ctrl.state is BoxState.PLAYING
 
@@ -181,7 +186,7 @@ async def test_quick_swap_to_unknown_pauses_old_figure(hass, box):
     await box.ctrl.tag_off("04A1B2C3")
     await _advance(hass, 0.3)
     await box.ctrl.tag_on("FFEE")
-    assert box.player.calls[-1] == ("pause",)
+    assert _plain_calls(box.player)[-1] == ("pause",)
     assert box.led.shows == [("paused", 0), ("unknown", 0)]
     assert box.ctrl.state is BoxState.IDLE
     assert box.ctrl.current_figure is None
@@ -309,7 +314,7 @@ async def test_same_figure_back_during_slow_pause_resumes(hass, box):
     gate.set()
     await tag_on
     await hass.async_block_till_done()
-    assert box.player.calls[-2:] == [("pause",), ("play", BOBO_URI, BOBO_URI)]
+    assert _plain_calls(box.player)[-2:] == [("pause",), ("play", BOBO_URI, BOBO_URI)]
     assert box.led.shows[-1] == ("playing", 0, (128, 0, 255))
     assert box.ctrl.state is BoxState.PLAYING
     assert box.ctrl.current_figure.name == "Bobo"
@@ -365,14 +370,14 @@ async def test_removal_after_restart_pauses_known_figure(hass, box):
     assert box.ctrl.state is BoxState.IDLE
     await box.ctrl.tag_off("04A1B2C3")
     await _advance(hass, 1.1)
-    assert box.player.calls == [("pause",)]
+    assert _plain_calls(box.player) == [("pause",)]
     assert box.led.shows == [("paused", 0)]
     assert box.ctrl.state is BoxState.REMOVED
     # Wieder auflegen setzt fort statt neu zu starten.
     box.player.calls.clear()
     box.player.volume = 0.3
     await box.ctrl.tag_on("04A1B2C3")
-    assert box.player.calls == [("play", BOBO_URI, BOBO_URI)]
+    assert _plain_calls(box.player) == [("play", BOBO_URI, BOBO_URI)]
     assert box.ctrl.state is BoxState.PLAYING
 
 
@@ -485,3 +490,58 @@ async def test_resume_and_button_resume_send_color(hass, box):
     await box.ctrl.play_pause()  # Pause
     await box.ctrl.play_pause()  # Taster-Resume
     assert box.led.shows[-1] == ("playing", 0, (255, 0, 0))
+
+
+async def test_start_sets_figure_queue_options_before_play(hass, box):
+    await box.ctrl.tag_on(BOBO.uid)
+    calls = box.player.calls
+    assert calls.index(("queue", False, False)) < calls.index(("play", BOBO_URI))
+
+
+async def test_removal_restores_box_defaults(hass, box_queue):
+    await box_queue.ctrl.tag_on(BOBO_AUTO.uid)
+    await box_queue.ctrl.tag_off(BOBO_AUTO.uid)
+    await _advance(hass, 1.1)
+    assert _queue_calls(box_queue.player) == [("queue", True, True), ("queue", False, False)]
+    assert box_queue.ctrl.state is BoxState.REMOVED
+
+
+async def test_queue_option_error_does_not_break_start(hass, box, caplog):
+    box.player.fail_queue_options = True
+    await box.ctrl.tag_on(BOBO.uid)
+    assert box.ctrl.state is BoxState.PLAYING
+    assert box.led.shows[-1][0] == "playing"
+    assert ("play", BOBO_URI) in box.player.calls
+    assert "fehlgeschlagen" in caplog.text
+
+
+async def test_queue_option_error_does_not_break_removal(hass, box):
+    await box.ctrl.tag_on(BOBO.uid)
+    box.player.fail_queue_options = True
+    await box.ctrl.tag_off(BOBO.uid)
+    await _advance(hass, 1.1)
+    assert box.ctrl.state is BoxState.REMOVED
+    assert box.led.shows[-1][0] == "paused"
+
+
+async def test_resume_reapplies_figure_options(hass, box_queue, freezer):
+    await box_queue.ctrl.tag_on(BOBO_AUTO.uid)
+    await box_queue.ctrl.tag_off(BOBO_AUTO.uid)
+    await _advance(hass, 1.1)
+    freezer.tick(timedelta(minutes=5))
+    await box_queue.ctrl.tag_on(BOBO_AUTO.uid)
+    assert _queue_calls(box_queue.player) == [
+        ("queue", True, True),
+        ("queue", False, False),
+        ("queue", True, True),
+    ]
+
+
+async def test_fast_switch_applies_new_figure_options(hass, box_queue):
+    await box_queue.ctrl.tag_on(BOBO_AUTO.uid)
+    await box_queue.ctrl.tag_off(BOBO_AUTO.uid)
+    await _advance(hass, 0.5)
+    await box_queue.ctrl.tag_on(FEUERWEHR_FADE.uid)
+    await _advance(hass, 1.1)
+    assert _queue_calls(box_queue.player)[-1] == ("queue", False, True)
+    assert box_queue.ctrl.state is BoxState.PLAYING

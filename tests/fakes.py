@@ -33,9 +33,17 @@ class FakePlayer:
         # Entität des aktiven Wegs; erst nach play() bekannt (wie MediaRouter).
         self.entity_id = "media_player.kinderzimmer"
         self._played = False
+        # Ist das Flag gesetzt, schlägt set_queue_options() fehl.
+        self.fail_queue_options = False
 
     def is_available(self) -> bool:
         return self.available
+
+    async def set_queue_options(self, options: QueueOptions, media: MediaRef | None = None) -> None:
+        self._check()
+        if self.fail_queue_options:
+            raise PlayerError("Warteschlangen-Optionen nicht setzbar")
+        self.calls.append(("queue", options.autoplay, options.crossfade))
 
     def active_entity_id(self) -> str | None:
         return self.entity_id if self._played else None

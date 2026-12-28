@@ -60,6 +60,9 @@ class Player(Protocol):
     async def next_track(self) -> None: ...
     async def previous_track(self) -> None: ...
     async def set_volume(self, volume: float) -> None: ...
+    async def set_queue_options(
+        self, options: QueueOptions, media: MediaRef | None = None
+    ) -> None: ...
 
 
 class Led(Protocol):
@@ -532,6 +535,7 @@ class BoxController:
             await self._led.show(LED_PAUSED)
             self._snapshot_at_removal = None
             self._paused_at = None
+            await self._apply_queue_options(self._config.default_queue_options)
             self._set(BoxState.ENDED, figure)
 
     async def _resume_after_end(self, seq: int) -> None:
@@ -610,11 +614,13 @@ class BoxController:
             self._last_figure = figure
             self._snapshot_at_removal = None
             await self._led.show(LED_ERROR)
+            await self._apply_queue_options(self._config.default_queue_options)
             self._set(BoxState.IDLE, None)
             return
         self._remember_pause(self._token_for_resume(snapshot.resume_token))
         self._last_figure = figure
         await self._led.show(LED_PAUSED)
+        await self._apply_queue_options(self._config.default_queue_options)
         self._set(BoxState.REMOVED, None)
 
     async def _finish_removal_after_end(self, figure: Figure) -> None:
@@ -774,6 +780,7 @@ class BoxController:
             self._set(BoxState.LOADING, figure)
             await self._led.show(LED_LOADING)
             await self._cap_volume()
+            await self._apply_queue_options(figure.queue_options, figure.media)
             await self._play_figure(figure, resume_token)
         except PlayerError as err:
             _LOGGER.warning(
@@ -804,6 +811,19 @@ class BoxController:
         )
         await self._led.show(LED_PLAYING, color=self._color_for(figure))
         self._set(BoxState.PLAYING, figure)
+
+    async def _apply_queue_options(
+        self, options: QueueOptions, media: MediaRef | None = None
+    ) -> None:
+        """Auto-Wiedergabe/Überblenden setzen; ein Fehler wird nur protokolliert."""
+        try:
+            await self._player.set_queue_options(options, media)
+        except PlayerError as err:
+            _LOGGER.warning(
+                "Box %s: Setzen von Auto-Wiedergabe/Überblenden fehlgeschlagen: %s",
+                self._config.name,
+                err,
+            )
 
     def _color_for(self, figure: Figure) -> tuple[int, int, int]:
         """LED-Farbe einer Figur: eigene Farbe, sonst die Standardfarbe der Box."""

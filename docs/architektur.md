@@ -95,9 +95,9 @@ Die Box zeigt ihre Zustände selbst an, auch ohne Home Assistant. Diese Muster k
 
 **Haupteintrag:** Optionen `library_only` (bool, Standard aus); ist sie an, überspringen die Figur-Flows das Quellen-Menü (Anlegen → `local`, Bearbeiten → bisherige Quelle).
 
-**Subentry `box`:** `name`, `esphome_device_id`, `player_entity_id` (Music-Assistant-Player), `ma_username` (MA-Benutzer des Kindes; dessen Anbieterfilter erlaubt nur den Spotify-Account dieses Kindes), `max_volume` (Default 40 %), `volume_step` (Default 3 %), `default_color` (Default Lila `[128, 0, 255]`), `spotify_route` (`music_assistant` oder `sonos`, Default `music_assistant`), optional `sonos_entity_id` (Sonos-Lautsprecher, Pflicht bei Route `sonos`; derselbe physische Lautsprecher wie `player_entity_id`).
+**Subentry `box`:** `name`, `esphome_device_id`, `player_entity_id` (Music-Assistant-Player), `ma_username` (MA-Benutzer des Kindes; dessen Anbieterfilter erlaubt nur den Spotify-Account dieses Kindes), `max_volume` (Default 40 %), `volume_step` (Default 3 %), `default_color` (Default Lila `[128, 0, 255]`), `spotify_route` (`music_assistant` oder `sonos`, Default `music_assistant`), optional `sonos_entity_id` (Sonos-Lautsprecher, Pflicht bei Route `sonos`; derselbe physische Lautsprecher wie `player_entity_id`), `default_autoplay` und `default_crossfade` (Standard der Box für Auto-Wiedergabe bzw. Überblenden, Default aus, fehlende Felder gelten als aus).
 
-**Subentry `figure`:** `name`, `uid` (normalisiert: Grossbuchstaben ohne Trennzeichen), `source` (`spotify` oder `local`, fehlt bei älteren Figuren und gilt dann als `spotify`), optional `color`. Bei `spotify`: `media_uri` (normalisiert als `spotify:{typ}:{id}`). Bei `local`: `media_content_id` und `media_content_type` aus dem Medienbrowser (Music-Assistant-URI wie `library://album/12` oder `media-source://…`). Beim Bearbeiten ersetzt die neue Quelle die Medienfelder vollständig.
+**Subentry `figure`:** `name`, `uid` (normalisiert: Grossbuchstaben ohne Trennzeichen), `source` (`spotify` oder `local`, fehlt bei älteren Figuren und gilt dann als `spotify`), optional `color`. Bei `spotify`: `media_uri` (normalisiert als `spotify:{typ}:{id}`). Bei `local`: `media_content_id` und `media_content_type` aus dem Medienbrowser (Music-Assistant-URI wie `library://album/12` oder `media-source://…`). Beim Bearbeiten ersetzt die neue Quelle die Medienfelder vollständig. Optional `autoplay` und `crossfade` (Auto-Wiedergabe bzw. Überblenden während dieser Figur, Default aus, fehlende Felder gelten als aus).
 
 ### Module
 
@@ -125,6 +125,8 @@ Der `BoxController` kennt nur den `MediaRouter`. Dieser wählt beim Auflegen pro
 
 Der gewählte Weg bleibt der aktive Weg: Pause, Weiter, Zurück und Lautstärke gehen an ihn. Die Lautstärkebegrenzung wird auf dem gewählten Weg angewendet. Der Fortsetzen-Merker ist ein undurchsichtiges Token `<Weg>|<Token>`. Er wird nur an den Weg zurückgegeben, der ihn erzeugt hat, und ist titelgenau (Titelposition, nicht Sekunde).
 
+`set_queue_options(options, media=None)` setzt Auto-Wiedergabe und Überblenden: Der `MediaRouter` wählt den Weg wie `play` (mit `media`) bzw. den aktiven Weg (ohne `media`). Music Assistant schaltet die Schalter-Entitäten `…_queue_autoplay` und `…_queue_crossfade` des Players (gefunden über die Entity-Registry; fehlen sie, z. B. vor Music Assistant 2.11, passiert nichts). Sonos direkt tut nichts. Schlägt ein Aufruf fehl, wirft der Weg `PlayerError`.
+
 ### Sensor „Verbunden“
 
 Pro Box gibt es einen Binary-Sensor „Verbunden“. Er ist an, solange das ESPHome-Gerät der Box erreichbar ist. Ist die Box nicht verbunden, sind ihre Lumibox-Sensoren „nicht verfügbar“. Ohne aufgelegte Figur zeigt „Aktuelle Figur“ den Zustand `none` (angezeigt als „Keine“).
@@ -132,10 +134,11 @@ Pro Box gibt es einen Binary-Sensor „Verbunden“. Er ist an, solange das ESPH
 ### Verhalten pro Box
 
 - **Figur auflegen:**
-  - Bekannte Figur: LED `loading`, Lautstärke auf höchstens `max_volume`, Wiedergabe über den gewählten Weg (Music Assistant mit `username` der Box oder Sonos direkt), danach LED `playing` in der Figurfarbe.
+  - Bekannte Figur: LED `loading`, Lautstärke auf höchstens `max_volume`, Wiedergabe über den gewählten Weg (Music Assistant mit `username` der Box oder Sonos direkt), danach LED `playing` in der Figurfarbe. Vor dem Start setzt die Box über `set_queue_options` die Optionen der Figur (einmal pro Start, nicht pro Neuversuch).
   - Unbekannte Figur: Sensor „letzter unbekannter Tag“, Benachrichtigung mit UID, LED `unknown`.
 - **Figur abnehmen:** 1 s Entprellung, dann Pause. Die Box merkt sich den laufenden Titel und den Zeitpunkt.
 - **Dieselbe Figur innerhalb von 30 Minuten wieder auflegen:** weiter ab dem gemerkten Titel (`start_item`). Scheitert das, einmal von vorn.
+- **Auto-Wiedergabe und Überblenden:** Beim Start gelten die Optionen der Figur, bei `ENDED` und bei der Abnahme (auch wenn die Pause scheitert) wieder die der Box (`default_autoplay`, `default_crossfade`). Bei eingeschalteter Auto-Wiedergabe kommt kein `ENDED`, deshalb wird der Standard auch bei der Abnahme gesetzt. Beim erneuten Auflegen gelten wieder die Figurwerte. Ein Fehler beim Setzen wird nur protokolliert und ändert weder Zustand noch LED.
 - **Zeitlimit und Neuversuch beim Start:** Jeder Startversuch hat höchstens 15 s (`START_TIMEOUT_S`); Music Assistant selbst wartet pro Titel 30 s auf Audio. Scheitert der erste Versuch (Fehler oder Zeitlimit), startet die Figur einmal neu, immer von vorn. Die LED bleibt dabei auf `loading`; erst wenn auch der zweite Versuch scheitert, zeigt sie `error`. Gilt für alle Wiedergabewege und für das Fortsetzen per Taster. `media_player.media_play` wird bewusst nicht verwendet, weil es mit Music Assistant nach einer Pause nicht zuverlässig weiterspielt.
 - **Ende der Wiedergabe (Zustand `ENDED`):** In `PLAYING` und `ENDED` beobachtet die Box die Entität des aktiven Wegs.
   - Meldet die Entität länger als 15 s (`ENDED_GRACE_S`) nicht `playing` (Album zu Ende, Abbruch), gilt die Wiedergabe als beendet. Die Frist läuft ab dem Anmelden, falls die Entität dann nicht `playing` meldet, sonst ab dem nächsten Zustandswechsel. Sie überbrückt Titelwechsel, Puffern und einen langsamen Start.

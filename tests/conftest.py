@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState, ConfigSubentry, ConfigSubentryData
@@ -25,7 +25,7 @@ from custom_components.lumibox.const import (
     SUBENTRY_BOX,
     SUBENTRY_FIGURE,
 )
-from custom_components.lumibox.library import Figure, FigureLibrary, MediaRef
+from custom_components.lumibox.library import Figure, FigureLibrary, MediaRef, QueueOptions
 
 from .fakes import FakeLed, FakePlayer
 
@@ -37,6 +37,15 @@ FEUERWEHR = Figure(
     MediaRef.spotify("spotify:playlist:37i9dQZF1DXcBWIGoYBM5M"),
     MODE_RESTART,
 )
+
+
+BOBO_AUTO = replace(BOBO, queue_options=QueueOptions(True, True))
+FEUERWEHR_FADE = replace(FEUERWEHR, queue_options=QueueOptions(False, True))
+
+
+def _queue_calls(player: FakePlayer) -> list[tuple]:
+    """Nur die `queue`-Aufrufe des FakePlayers."""
+    return [c for c in player.calls if c[0] == "queue"]
 
 
 @dataclass
@@ -66,6 +75,33 @@ async def box(hass):
     unknown: list[str] = []
     ctrl = BoxController(
         hass, config, FigureLibrary([BOBO, FEUERWEHR]), player, led, on_unknown_tag=unknown.append
+    )
+    yield Box(ctrl, player, led, unknown)
+    ctrl.async_shutdown()
+
+
+@pytest.fixture
+async def box_queue(hass):
+    """Wie `box`, aber mit BOBO_AUTO und FEUERWEHR_FADE (Figuren mit Warteschlangen-Optionen)."""
+    config = BoxConfig(
+        subentry_id="box_anna",
+        name="Anna",
+        esphome_device_id="dev_anna",
+        player_entity_id="media_player.kinderzimmer",
+        ma_username="anna",
+        max_volume=40,
+        volume_step=3,
+    )
+    player = FakePlayer(volume=0.8)
+    led = FakeLed()
+    unknown: list[str] = []
+    ctrl = BoxController(
+        hass,
+        config,
+        FigureLibrary([BOBO_AUTO, FEUERWEHR_FADE]),
+        player,
+        led,
+        on_unknown_tag=unknown.append,
     )
     yield Box(ctrl, player, led, unknown)
     ctrl.async_shutdown()
