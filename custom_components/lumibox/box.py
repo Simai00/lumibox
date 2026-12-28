@@ -37,7 +37,7 @@ from .const import (
     START_TIMEOUT_S,
     ROUTE_MUSIC_ASSISTANT,
 )
-from .library import Figure, FigureLibrary, MediaRef, normalize_uid
+from .library import Figure, FigureLibrary, MediaRef, QueueOptions, normalize_uid
 from .playback import PlayerError
 
 if TYPE_CHECKING:
@@ -85,6 +85,8 @@ class BoxConfig:
     # Weg für Spotify-Figuren; ältere Boxen ohne Angabe nutzen Music Assistant.
     spotify_route: str = ROUTE_MUSIC_ASSISTANT
     sonos_entity_id: str | None = None
+    # Optionen, wenn keine Figur spielt.
+    default_queue_options: QueueOptions = QueueOptions()
 
 
 class BoxState(StrEnum):

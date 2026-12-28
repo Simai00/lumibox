@@ -16,7 +16,9 @@ from homeassistant.core import Event, HomeAssistant, callback
 from .box import BoxConfig, BoxController
 from .connection import BoxConnection
 from .const import (
+    CONF_DEFAULT_AUTOPLAY,
     CONF_DEFAULT_COLOR,
+    CONF_DEFAULT_CROSSFADE,
     DEFAULT_BOX_COLOR,
     CONF_ESPHOME_DEVICE_ID,
     CONF_MA_USERNAME,
@@ -33,7 +35,7 @@ from .const import (
 )
 from .firmware import async_delete_all_issues, async_setup_firmware_checks
 from .led import LedAdapter
-from .library import FigureLibrary, parse_rgb
+from .library import FigureLibrary, QueueOptions, parse_rgb
 from .playback.router import build_router
 
 _LOGGER = logging.getLogger(__name__)
@@ -76,6 +78,10 @@ def _box_config(subentry_id: str, title: str, data: Mapping[str, Any]) -> BoxCon
         default_color=parse_rgb(data.get(CONF_DEFAULT_COLOR)) or DEFAULT_BOX_COLOR,
         spotify_route=data.get(CONF_SPOTIFY_ROUTE, ROUTE_MUSIC_ASSISTANT),
         sonos_entity_id=data.get(CONF_SONOS_ENTITY_ID),
+        default_queue_options=QueueOptions(
+            autoplay=bool(data.get(CONF_DEFAULT_AUTOPLAY, False)),
+            crossfade=bool(data.get(CONF_DEFAULT_CROSSFADE, False)),
+        ),
     )
 
 

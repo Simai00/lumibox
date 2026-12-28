@@ -42,6 +42,8 @@
             "max_volume": "Maximum volume",
             "volume_step": "Volume step",
             "default_color": "Default color",
+            "default_autoplay": "Auto-play (default)",
+            "default_crossfade": "Crossfade (default)",
             "spotify_route": "Spotify route",
             "sonos_entity_id": "Sonos speaker"
           },
@@ -53,6 +55,8 @@
             "max_volume": "Upper limit for volume changes from the box, in percent.",
             "volume_step": "Volume change per encoder detent, in percent.",
             "default_color": "LED color for figures without their own color.",
+            "default_autoplay": "Applies when no figure is playing.",
+            "default_crossfade": "Applies when no figure is playing.",
             "spotify_route": "How Spotify content is played. \"Music Assistant\" uses the Music Assistant user above. \"Sonos direct\" sends the content straight to the Sonos speaker.",
             "sonos_entity_id": "Sonos speaker for the \"Sonos direct\" route. Must be the same physical speaker as the Music Assistant player. Sonos direct uses the default Spotify account of the Sonos system, so it is only suitable for one child box per Sonos system."
           }
@@ -68,6 +72,8 @@
             "max_volume": "Maximum volume",
             "volume_step": "Volume step",
             "default_color": "Default color",
+            "default_autoplay": "Auto-play (default)",
+            "default_crossfade": "Crossfade (default)",
             "spotify_route": "Spotify route",
             "sonos_entity_id": "Sonos speaker"
           },
@@ -79,6 +85,8 @@
             "max_volume": "Upper limit for volume changes from the box, in percent.",
             "volume_step": "Volume change per encoder detent, in percent.",
             "default_color": "LED color for figures without their own color.",
+            "default_autoplay": "Applies when no figure is playing.",
+            "default_crossfade": "Applies when no figure is playing.",
             "spotify_route": "How Spotify content is played. \"Music Assistant\" uses the Music Assistant user above. \"Sonos direct\" sends the content straight to the Sonos speaker.",
             "sonos_entity_id": "Sonos speaker for the \"Sonos direct\" route. Must be the same physical speaker as the Music Assistant player. Sonos direct uses the default Spotify account of the Sonos system, so it is only suitable for one child box per Sonos system."
           }
@@ -129,14 +137,18 @@
             "uid": "Tag UID",
             "media_uri": "Spotify link",
             "mode": "Mode",
-            "color": "Color"
+            "color": "Color",
+            "autoplay": "Auto-play",
+            "crossfade": "Crossfade"
           },
           "data_description": {
             "name": "For example \"Bobo Siebenschläfer\".",
             "uid": "UID of the NFC tag, e.g. 04A1B2C3. Separators are removed. Pre-filled with the last unknown tag.",
             "media_uri": "Spotify link (open.spotify.com/...) or URI (spotify:album:...).",
             "mode": "What happens when the figure is placed on the box.",
-            "color": "LED ring color while this figure plays. Leave empty to use the box's default color."
+            "color": "LED ring color while this figure plays. Leave empty to use the box's default color.",
+            "autoplay": "Music Assistant keeps playing similar tracks after the figure ends. Leave off for audiobooks, otherwise the box will not switch off.",
+            "crossfade": "Music Assistant blends the end of one track into the next."
           }
         },
         "local": {
@@ -147,14 +159,18 @@
             "uid": "Tag UID",
             "local_media": "Content",
             "mode": "Mode",
-            "color": "Color"
+            "color": "Color",
+            "autoplay": "Auto-play",
+            "crossfade": "Crossfade"
           },
           "data_description": {
             "name": "For example \"Bobo Siebenschläfer\".",
             "uid": "UID of the NFC tag, e.g. 04A1B2C3. Separators are removed. Pre-filled with the last unknown tag.",
             "local_media": "The speaker is preselected and only used to browse the Music Assistant library; it is not saved. The figure plays on every box through that box's speaker. Pick the episode under \"Albums\".",
             "mode": "What happens when the figure is placed on the box.",
-            "color": "LED ring color while this figure plays. Leave empty to use the box's default color."
+            "color": "LED ring color while this figure plays. Leave empty to use the box's default color.",
+            "autoplay": "Music Assistant keeps playing similar tracks after the figure ends. Leave off for audiobooks, otherwise the box will not switch off.",
+            "crossfade": "Music Assistant blends the end of one track into the next."
           }
         }
       },

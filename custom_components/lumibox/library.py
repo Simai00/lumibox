@@ -10,7 +10,9 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry
 
 from .const import (
+    CONF_AUTOPLAY,
     CONF_COLOR,
+    CONF_CROSSFADE,
     CONF_MEDIA_CONTENT_ID,
     CONF_MEDIA_CONTENT_TYPE,
     CONF_MEDIA_URI,
@@ -87,6 +89,18 @@ class MediaRef:
 
 
 @dataclass(frozen=True)
+class QueueOptions:
+    """Warteschlangen-Optionen von Music Assistant (Standard: beide aus).
+
+    Liegt hier statt in `playback`, weil `playback` die Bibliothek importiert;
+    aus `playback` ist der Name ebenfalls importierbar.
+    """
+
+    autoplay: bool = False
+    crossfade: bool = False
+
+
+@dataclass(frozen=True)
 class Figure:
     """Eine Figur mit zugeordnetem Medium."""
 
@@ -96,6 +110,7 @@ class Figure:
     media: MediaRef
     mode: str
     color: tuple[int, int, int] | None = None
+    queue_options: QueueOptions = QueueOptions()
 
 
 class FigureLibrary:
@@ -125,6 +140,10 @@ class FigureLibrary:
                 media=_media_from_data(sub.data),
                 mode=sub.data[CONF_MODE],
                 color=parse_rgb(sub.data.get(CONF_COLOR)),
+                queue_options=QueueOptions(
+                    autoplay=bool(sub.data.get(CONF_AUTOPLAY, False)),
+                    crossfade=bool(sub.data.get(CONF_CROSSFADE, False)),
+                ),
             )
             for sub in entry.subentries.values()
             if sub.subentry_type == SUBENTRY_FIGURE

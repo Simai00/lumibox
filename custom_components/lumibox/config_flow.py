@@ -39,8 +39,12 @@ from homeassistant.helpers.selector import (
 )
 
 from .const import (
+    CONF_AUTOPLAY,
     CONF_COLOR,
+    CONF_CROSSFADE,
+    CONF_DEFAULT_AUTOPLAY,
     CONF_DEFAULT_COLOR,
+    CONF_DEFAULT_CROSSFADE,
     DEFAULT_BOX_COLOR,
     CONF_ESPHOME_DEVICE_ID,
     CONF_LIBRARY_ONLY,
@@ -105,6 +109,8 @@ BOX_SCHEMA = vol.Schema(
             )
         ),
         vol.Required(CONF_DEFAULT_COLOR, default=list(DEFAULT_BOX_COLOR)): ColorRGBSelector(),
+        vol.Required(CONF_DEFAULT_AUTOPLAY, default=False): BooleanSelector(),
+        vol.Required(CONF_DEFAULT_CROSSFADE, default=False): BooleanSelector(),
     }
 )
 
@@ -119,6 +125,8 @@ _FIGURE_TAIL = {
         )
     ),
     vol.Optional(CONF_COLOR): ColorRGBSelector(),
+    vol.Required(CONF_AUTOPLAY, default=False): BooleanSelector(),
+    vol.Required(CONF_CROSSFADE, default=False): BooleanSelector(),
 }
 
 SPOTIFY_FIGURE_SCHEMA = vol.Schema(
@@ -299,6 +307,8 @@ class BoxSubentryFlow(_LumiboxSubentryFlow):
             CONF_VOLUME_STEP: int(user_input[CONF_VOLUME_STEP]),
             CONF_DEFAULT_COLOR: _rgb(user_input.get(CONF_DEFAULT_COLOR)) or list(DEFAULT_BOX_COLOR),
             CONF_SPOTIFY_ROUTE: user_input.get(CONF_SPOTIFY_ROUTE) or ROUTE_MUSIC_ASSISTANT,
+            CONF_DEFAULT_AUTOPLAY: bool(user_input.get(CONF_DEFAULT_AUTOPLAY, False)),
+            CONF_DEFAULT_CROSSFADE: bool(user_input.get(CONF_DEFAULT_CROSSFADE, False)),
         }
         if sonos := user_input.get(CONF_SONOS_ENTITY_ID):
             data[CONF_SONOS_ENTITY_ID] = sonos
@@ -407,6 +417,8 @@ class FigureSubentryFlow(_LumiboxSubentryFlow):
             CONF_UID: uid,
             **media,
             CONF_MODE: user_input[CONF_MODE],
+            CONF_AUTOPLAY: bool(user_input.get(CONF_AUTOPLAY, False)),
+            CONF_CROSSFADE: bool(user_input.get(CONF_CROSSFADE, False)),
         }
         if (color := _rgb(user_input.get(CONF_COLOR))) is not None:
             data[CONF_COLOR] = color

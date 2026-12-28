@@ -20,6 +20,10 @@ CONF_LOCAL_MEDIA = "local_media"
 CONF_MODE = "mode"
 CONF_COLOR = "color"
 CONF_DEFAULT_COLOR = "default_color"
+CONF_AUTOPLAY = "autoplay"
+CONF_CROSSFADE = "crossfade"
+CONF_DEFAULT_AUTOPLAY = "default_autoplay"
+CONF_DEFAULT_CROSSFADE = "default_crossfade"
 
 # Option des Haupteintrags: Figur-Flows ohne Quellen-Menü (nur MA-Bibliothek)
 CONF_LIBRARY_ONLY = "library_only"

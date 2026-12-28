@@ -5,6 +5,8 @@ from homeassistant.config_entries import ConfigSubentryData
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.lumibox.const import (
+    CONF_AUTOPLAY,
+    CONF_CROSSFADE,
     CONF_MEDIA_CONTENT_ID,
     CONF_MEDIA_CONTENT_TYPE,
     CONF_MEDIA_URI,
@@ -21,6 +23,7 @@ from custom_components.lumibox.library import (
     FigureLibrary,
     InvalidMediaUri,
     MediaRef,
+    QueueOptions,
     is_local_media_id,
     normalize_spotify_uri,
     normalize_uid,
@@ -138,6 +141,44 @@ def test_figures_from_entry_reads_color():
     figures = {f.subentry_id: f for f in FigureLibrary.figures_from_entry(entry)}
     assert figures["rot"].color == (255, 0, 0)
     assert figures["ohne"].color is None
+
+
+def _queue_entry(**extra) -> MockConfigEntry:
+    return MockConfigEntry(
+        domain=DOMAIN,
+        subentries_data=[
+            ConfigSubentryData(
+                subentry_type=SUBENTRY_FIGURE,
+                title="f",
+                unique_id=None,
+                subentry_id="f",
+                data={
+                    "name": "f",
+                    CONF_UID: "04AA",
+                    CONF_MEDIA_URI: "spotify:album:4aawyAB9vmqN3uQ7FjRGTy",
+                    CONF_MODE: "restart",
+                    **extra,
+                },
+            )
+        ],
+    )
+
+
+def test_figure_queue_options_default_off():
+    (figure,) = FigureLibrary.figures_from_entry(_queue_entry())
+    assert figure.queue_options == QueueOptions(False, False)
+
+
+def test_figure_queue_options_read():
+    entry = _queue_entry(**{CONF_AUTOPLAY: True, CONF_CROSSFADE: True})
+    (figure,) = FigureLibrary.figures_from_entry(entry)
+    assert figure.queue_options == QueueOptions(True, True)
+
+
+def test_queue_options_importable_from_playback():
+    from custom_components.lumibox.playback import QueueOptions as FromPlayback
+
+    assert FromPlayback is QueueOptions
 
 
 def test_media_ref_spotify_normalizes_link():

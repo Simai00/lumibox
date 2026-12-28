@@ -6,7 +6,8 @@ from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.lumibox.box import BoxConfig
 from custom_components.lumibox.const import DOMAIN, EVENT_TYPE
-from custom_components.lumibox.library import MediaRef
+from custom_components.lumibox import _box_config
+from custom_components.lumibox.library import MediaRef, QueueOptions
 from custom_components.lumibox.playback.router import build_router
 
 
@@ -40,6 +41,17 @@ async def test_box_with_sonos_route_without_entity_falls_back_to_ma(hass, two_bo
     assert router.active_entity_id() is None
     await router.play(MediaRef.spotify("spotify:album:4aawyAB9vmqN3uQ7FjRGTy"))
     assert two_boxes_entry.play[-1].data["entity_id"] == "media_player.anna"
+
+
+def test_box_config_default_queue_options():
+    base = {
+        "esphome_device_id": "d",
+        "player_entity_id": "media_player.anna",
+        "ma_username": "anna",
+    }
+    assert _box_config("s", "Anna", base).default_queue_options == QueueOptions()
+    config = _box_config("s", "Anna", {**base, "default_autoplay": True})
+    assert config.default_queue_options == QueueOptions(True, False)
 
 
 async def test_setup_and_unload(hass):

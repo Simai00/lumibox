@@ -5,7 +5,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Protocol
 
-from ..library import MediaRef
+from ..library import MediaRef, QueueOptions
+
+__all__ = ["MediaRef", "PlayerError", "PlayerSnapshot", "PlaybackBackend", "QueueOptions"]
 
 
 class PlayerError(Exception):

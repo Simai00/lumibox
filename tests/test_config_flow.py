@@ -12,8 +12,12 @@ from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.lumibox.const import (
+    CONF_AUTOPLAY,
     CONF_COLOR,
+    CONF_CROSSFADE,
+    CONF_DEFAULT_AUTOPLAY,
     CONF_DEFAULT_COLOR,
+    CONF_DEFAULT_CROSSFADE,
     CONF_LIBRARY_ONLY,
     CONF_ESPHOME_DEVICE_ID,
     CONF_MA_USERNAME,
@@ -104,6 +108,8 @@ async def test_add_box(hass, loaded_entry, esphome_device, ma_player):
         CONF_VOLUME_STEP: 3,
         CONF_DEFAULT_COLOR: [128, 0, 255],
         CONF_SPOTIFY_ROUTE: "music_assistant",
+        CONF_DEFAULT_AUTOPLAY: False,
+        CONF_DEFAULT_CROSSFADE: False,
     }
     assert type(box.data[CONF_MAX_VOLUME]) is int
     assert type(box.data[CONF_VOLUME_STEP]) is int
@@ -302,6 +308,8 @@ async def test_add_figure_normalizes(hass, loaded_entry):
         CONF_SOURCE: "spotify",
         CONF_MEDIA_URI: URI,
         CONF_MODE: "restart",
+        CONF_AUTOPLAY: False,
+        CONF_CROSSFADE: False,
     }
 
 
@@ -372,6 +380,8 @@ async def test_reconfigure_figure_keeps_own_uid(hass, loaded_entry_with_figure):
         CONF_SOURCE: "spotify",
         CONF_MEDIA_URI: "spotify:playlist:37i9dQZF1DXcBWIGoYBM5M",
         CONF_MODE: "restart",
+        CONF_AUTOPLAY: False,
+        CONF_CROSSFADE: False,
     }
 
 
@@ -507,6 +517,57 @@ async def test_add_figure_with_color(hass, loaded_entry):
     assert fig.data[CONF_COLOR] == [0, 128, 255]
 
 
+async def test_add_figure_saves_queue_options(hass, loaded_entry):
+    result = await _open_figure(hass, loaded_entry)
+    result = await _configure(
+        hass,
+        result,
+        {
+            "name": "Bobo",
+            CONF_UID: "04A1B2C3",
+            CONF_MEDIA_URI: LINK,
+            CONF_MODE: "restart",
+            CONF_AUTOPLAY: True,
+            CONF_CROSSFADE: False,
+        },
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    (fig,) = _subentries(loaded_entry, SUBENTRY_FIGURE)
+    assert fig.data[CONF_AUTOPLAY] is True and fig.data[CONF_CROSSFADE] is False
+
+
+async def test_add_figure_queue_options_default_false(hass, loaded_entry):
+    result = await _open_figure(hass, loaded_entry)
+    result = await _configure(
+        hass,
+        result,
+        {"name": "Bobo", CONF_UID: "04A1B2C3", CONF_MEDIA_URI: LINK, CONF_MODE: "restart"},
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    (fig,) = _subentries(loaded_entry, SUBENTRY_FIGURE)
+    assert fig.data[CONF_AUTOPLAY] is False and fig.data[CONF_CROSSFADE] is False
+
+
+async def test_add_box_saves_default_queue_options(hass, loaded_entry, esphome_device, ma_player):
+    result = await _start(hass, loaded_entry, SUBENTRY_BOX)
+    result = await _configure(
+        hass,
+        result,
+        {
+            CONF_ESPHOME_DEVICE_ID: esphome_device.id,
+            CONF_PLAYER_ENTITY_ID: ma_player.entity_id,
+            CONF_MA_USERNAME: "anna",
+            CONF_MAX_VOLUME: 40.0,
+            CONF_VOLUME_STEP: 3.0,
+            CONF_DEFAULT_AUTOPLAY: True,
+        },
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    (box,) = _subentries(loaded_entry, SUBENTRY_BOX)
+    assert box.data[CONF_DEFAULT_AUTOPLAY] is True
+    assert box.data[CONF_DEFAULT_CROSSFADE] is False
+
+
 async def test_add_figure_without_color(hass, loaded_entry):
     result = await _open_figure(hass, loaded_entry)
     result = await _configure(
@@ -611,6 +672,8 @@ async def test_add_local_figure(hass, loaded_entry):
         CONF_MEDIA_CONTENT_ID: "library://album/12",
         CONF_MEDIA_CONTENT_TYPE: "album",
         CONF_MODE: "restart",
+        CONF_AUTOPLAY: False,
+        CONF_CROSSFADE: False,
     }
 
 
