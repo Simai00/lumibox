@@ -557,7 +557,7 @@ async def test_unknown_tag_without_removal_restores_box_defaults(hass, box_queue
 
 
 async def test_queue_option_timeout_does_not_block_start(hass, box, monkeypatch, caplog):
-    monkeypatch.setattr(box_module, "QUEUE_OPTIONS_TIMEOUT_S", 0.05)
+    monkeypatch.setattr(box_module, "QUEUE_OPTIONS_TIMEOUT_S", 0)
     box.player.hang_queue_options = True
     await box.ctrl.tag_on(BOBO.uid)
     assert box.ctrl.state is BoxState.PLAYING
@@ -580,5 +580,12 @@ async def test_failed_pause_on_removal_restores_box_defaults(hass, box_queue):
     box_queue.player.pause = boom
     await box_queue.ctrl.tag_off(BOBO_AUTO.uid)
     await _advance(hass, 1.1)
+    assert box_queue.ctrl.state is BoxState.IDLE
+    assert _queue_calls(box_queue.player)[-1] == ("queue", False, False)
+
+
+async def test_failed_start_restores_box_defaults(hass, box_queue):
+    box_queue.player.fail_plays = 2
+    await box_queue.ctrl.tag_on(BOBO_AUTO.uid)
     assert box_queue.ctrl.state is BoxState.IDLE
     assert _queue_calls(box_queue.player)[-1] == ("queue", False, False)

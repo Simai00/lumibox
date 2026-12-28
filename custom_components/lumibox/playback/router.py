@@ -100,9 +100,23 @@ class MediaRouter:
     async def set_queue_options(
         self, options: QueueOptions, media: MediaRef | None = None
     ) -> None:
-        """Optionen auf dem Weg der Figur ``media``, sonst auf dem aktuellen Weg setzen."""
-        backend = self._select(media) if media is not None else self._current()
-        await backend.set_queue_options(options)
+        """Optionen auf dem Weg der Figur ``media`` setzen.
+
+        Ohne ``media`` (Zurücksetzen auf den Box-Standard) gilt es für alle Wege, damit
+        auch ein Weg, der nicht der aktuelle ist, keine Figur-Optionen behält. Alle Wege
+        werden versucht; ist einer gescheitert, wird danach der erste Fehler geworfen.
+        """
+        if media is not None:
+            await self._select(media).set_queue_options(options)
+            return
+        first_error: PlayerError | None = None
+        for backend in self._backends.values():
+            try:
+                await backend.set_queue_options(options)
+            except PlayerError as err:
+                first_error = first_error or err
+        if first_error is not None:
+            raise first_error
 
     async def _cap_volume(self, backend: PlaybackBackend) -> None:
         """Lautstärke des gewählten Wegs vor dem Start auf das Limit begrenzen."""

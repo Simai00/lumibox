@@ -9,9 +9,8 @@ from pytest_homeassistant.common import async_fire_time_changed_exact
 from custom_components.lumibox.box import BoxConfig, BoxController, BoxState
 from custom_components.lumibox.library import FigureLibrary, QueueOptions
 
-from .fakes import FakeLed, FakePlayer
-
 from .conftest import BOBO, BOBO_AUTO, FEUERWEHR_FADE, _queue_calls
+from .fakes import FakeLed, FakePlayer
 
 ENTITY = "media_player.kinderzimmer"
 

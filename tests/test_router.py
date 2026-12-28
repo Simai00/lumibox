@@ -216,3 +216,20 @@ async def test_queue_options_without_media_go_to_active_backend():
     await router.play(LOCAL)
     await router.set_queue_options(QueueOptions())
     assert ma.calls[-1] == ("queue", False, False)
+
+
+async def test_queue_reset_without_media_reaches_all_backends():
+    router, ma, sonos = _router("sonos")
+    await router.play(TRACK)
+    await router.set_queue_options(QueueOptions())
+    assert ("queue", False, False) in ma.calls
+    assert ("queue", False, False) in sonos.calls
+
+
+async def test_queue_reset_failing_backend_does_not_block_other():
+    router, ma, sonos = _router("sonos")
+    await router.play(TRACK)
+    ma.fail_queue_options = True
+    with pytest.raises(PlayerError):
+        await router.set_queue_options(QueueOptions())
+    assert ("queue", False, False) in sonos.calls

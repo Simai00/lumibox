@@ -75,7 +75,10 @@ class MusicAssistantBackend(HaMediaPlayerBackend):
         """Schalter für Auto-Wiedergabe und Überblenden des Players setzen.
 
         Fehlen die Schalter (MA < 2.11, Player ohne Registry-Eintrag), passiert nichts.
+        Scheitert ein Schalter, wird der andere trotzdem versucht; danach wird der erste
+        Fehler geworfen.
         """
+        first_error: PlayerError | None = None
         for suffix, enabled in (
             ("_queue_autoplay", options.autoplay),
             ("_queue_crossfade", options.crossfade),
@@ -90,7 +93,11 @@ class MusicAssistantBackend(HaMediaPlayerBackend):
                     "switch", service, {"entity_id": switch}, blocking=True
                 )
             except HomeAssistantError as err:
-                raise PlayerError(f"switch.{service} für {switch} fehlgeschlagen: {err}") from err
+                error = PlayerError(f"switch.{service} für {switch} fehlgeschlagen: {err}")
+                error.__cause__ = err
+                first_error = first_error or error
+        if first_error is not None:
+            raise first_error
 
     def _queue_switch(self, suffix: str) -> str | None:
         """Entität des Schalters des Players mit dem Unique-ID-Suffix, sonst ``None``."""

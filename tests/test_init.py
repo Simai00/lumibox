@@ -4,9 +4,9 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.data_entry_flow import FlowResultType
 from pytest_homeassistant.common import MockConfigEntry
 
+from custom_components.lumibox import _box_config
 from custom_components.lumibox.box import BoxConfig
 from custom_components.lumibox.const import DOMAIN, EVENT_TYPE
-from custom_components.lumibox import _box_config
 from custom_components.lumibox.library import MediaRef, QueueOptions
 from custom_components.lumibox.playback.router import build_router
 

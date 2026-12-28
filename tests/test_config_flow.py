@@ -548,6 +548,49 @@ async def test_add_figure_queue_options_default_false(hass, loaded_entry):
     assert fig.data[CONF_AUTOPLAY] is False and fig.data[CONF_CROSSFADE] is False
 
 
+async def test_reconfigure_figure_changes_autoplay(hass, loaded_entry_with_figure):
+    (fig,) = _subentries(loaded_entry_with_figure, SUBENTRY_FIGURE)
+    hass.config_entries.async_update_subentry(
+        loaded_entry_with_figure, fig, data={**fig.data, CONF_AUTOPLAY: True}
+    )
+    await hass.async_block_till_done()
+    result = await _open_figure(hass, loaded_entry_with_figure, fig.subentry_id)
+    result = await _configure(
+        hass,
+        result,
+        {
+            "name": "Bobo",
+            CONF_UID: "04A1B2C3",
+            CONF_MEDIA_URI: URI,
+            CONF_MODE: "restart",
+            CONF_AUTOPLAY: False,
+        },
+    )
+    assert result["reason"] == "reconfigure_successful"
+    fig = loaded_entry_with_figure.subentries[fig.subentry_id]
+    assert fig.data[CONF_AUTOPLAY] is False
+
+
+async def test_add_box_saves_only_default_crossfade(hass, loaded_entry, esphome_device, ma_player):
+    result = await _start(hass, loaded_entry, SUBENTRY_BOX)
+    result = await _configure(
+        hass,
+        result,
+        {
+            CONF_ESPHOME_DEVICE_ID: esphome_device.id,
+            CONF_PLAYER_ENTITY_ID: ma_player.entity_id,
+            CONF_MA_USERNAME: "anna",
+            CONF_MAX_VOLUME: 40.0,
+            CONF_VOLUME_STEP: 3.0,
+            CONF_DEFAULT_CROSSFADE: True,
+        },
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    (box,) = _subentries(loaded_entry, SUBENTRY_BOX)
+    assert box.data[CONF_DEFAULT_CROSSFADE] is True
+    assert box.data[CONF_DEFAULT_AUTOPLAY] is False
+
+
 async def test_add_box_saves_default_queue_options(hass, loaded_entry, esphome_device, ma_player):
     result = await _start(hass, loaded_entry, SUBENTRY_BOX)
     result = await _configure(

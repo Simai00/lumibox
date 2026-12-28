@@ -128,6 +128,8 @@ class FakeBackend:
         self.volume: float | None = 0.8
         self.token: str | None = None
         self.available = True
+        # Ist das Flag gesetzt, schlägt set_queue_options() fehl.
+        self.fail_queue_options = False
         self.calls: list[tuple] = []
 
     def can_play(self, media: MediaRef) -> bool:
@@ -176,6 +178,8 @@ class FakeBackend:
 
     async def set_queue_options(self, options: QueueOptions) -> None:
         self._check()
+        if self.fail_queue_options:
+            raise PlayerError(f"{self.key}: Warteschlangen-Optionen nicht setzbar")
         self.calls.append(("queue", options.autoplay, options.crossfade))
 
 

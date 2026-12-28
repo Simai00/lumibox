@@ -793,6 +793,7 @@ class BoxController:
                 err,
             )
             await self._led.show(LED_ERROR)
+            await self._apply_queue_options(self._config.default_queue_options)
             self._set(BoxState.IDLE, None)
             return
         except Exception:  # noqa: BLE001 - z. B. vol.Invalid nach geändertem MA-Schema
@@ -802,6 +803,7 @@ class BoxController:
                 figure.name,
             )
             await self._led.show(LED_ERROR)
+            await self._apply_queue_options(self._config.default_queue_options)
             self._set(BoxState.IDLE, None)
             return
         after = self._player.snapshot()
