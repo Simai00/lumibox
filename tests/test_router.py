@@ -9,7 +9,7 @@ from pytest_homeassistant.common import async_mock_service
 
 from custom_components.lumibox.box import BoxConfig
 from custom_components.lumibox.const import SOURCE_LOCAL, SOURCE_SPOTIFY
-from custom_components.lumibox.library import MediaRef
+from custom_components.lumibox.library import MediaRef, QueueOptions
 from custom_components.lumibox.playback import PlayerError
 from custom_components.lumibox.playback.router import MediaRouter, build_router
 
@@ -202,3 +202,17 @@ async def test_build_router_unknown_route_falls_back_to_ma(hass, caplog):
     async_mock_service(hass, "music_assistant", "play_media")
     await router.play(MediaRef.spotify("spotify:album:4aawyAB9vmqN3uQ7FjRGTy"))
     assert router.active_entity_id() == "media_player.anna"
+
+
+async def test_queue_options_with_media_go_to_selected_backend():
+    router, ma, sonos = _router("sonos")
+    await router.set_queue_options(QueueOptions(True, False), TRACK)
+    assert sonos.calls == [("queue", True, False)]
+    assert ma.calls == []
+
+
+async def test_queue_options_without_media_go_to_active_backend():
+    router, ma, sonos = _router("music_assistant")
+    await router.play(LOCAL)
+    await router.set_queue_options(QueueOptions())
+    assert ma.calls[-1] == ("queue", False, False)

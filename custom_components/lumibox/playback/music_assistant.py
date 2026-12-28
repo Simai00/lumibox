@@ -2,14 +2,19 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er
 
 from ..const import SOURCE_LOCAL, SOURCE_SPOTIFY
-from ..library import InvalidMediaUri, MediaRef, to_ma_media
+from ..library import InvalidMediaUri, MediaRef, QueueOptions, to_ma_media
 from . import PlayerError
 from .ha_media_player import HaMediaPlayerBackend
+
+_LOGGER = logging.getLogger(__name__)
 
 MEDIA_SOURCE_PREFIX = "media-source://"
 # Medientypen, die `music_assistant.play_media` kennt.
@@ -64,4 +69,35 @@ class MusicAssistantBackend(HaMediaPlayerBackend):
                 "media_content_type": media.content_type,
                 "enqueue": "replace",
             },
+        )
+
+    async def set_queue_options(self, options: QueueOptions) -> None:
+        """Schalter für Auto-Wiedergabe und Überblenden des Players setzen.
+
+        Fehlen die Schalter (MA < 2.11, Player ohne Registry-Eintrag), passiert nichts.
+        """
+        for suffix, enabled in (
+            ("_queue_autoplay", options.autoplay),
+            ("_queue_crossfade", options.crossfade),
+        ):
+            switch = self._queue_switch(suffix)
+            if switch is None:
+                _LOGGER.debug("Kein Schalter %s für %s", suffix, self.entity_id)
+                continue
+            service = "turn_on" if enabled else "turn_off"
+            try:
+                await self._hass.services.async_call(
+                    "switch", service, {"entity_id": switch}, blocking=True
+                )
+            except HomeAssistantError as err:
+                raise PlayerError(f"switch.{service} für {switch} fehlgeschlagen: {err}") from err
+
+    def _queue_switch(self, suffix: str) -> str | None:
+        """Entität des Schalters des Players mit dem Unique-ID-Suffix, sonst ``None``."""
+        registry = er.async_get(self._hass)
+        player = registry.async_get(self.entity_id)
+        if player is None:
+            return None
+        return registry.async_get_entity_id(
+            "switch", "music_assistant", f"{player.unique_id}{suffix}"
         )

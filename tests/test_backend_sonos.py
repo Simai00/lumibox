@@ -3,7 +3,7 @@
 import pytest
 from homeassistant.core import HomeAssistant, ServiceCall
 
-from custom_components.lumibox.library import MediaRef
+from custom_components.lumibox.library import MediaRef, QueueOptions
 from custom_components.lumibox.playback import PlayerError
 from custom_components.lumibox.playback.sonos import SonosBackend
 
@@ -118,3 +118,10 @@ async def test_backend_basics(hass):
     adapter = _adapter(hass)
     assert adapter.key == "sonos"
     assert adapter.entity_id == ENTITY
+
+
+async def test_set_queue_options_is_noop(hass):
+    calls = _record(hass, *PLAY_SERVICES, ("switch", "turn_on"), ("switch", "turn_off"))
+    hass.states.async_set(ENTITY, "idle")
+    await _adapter(hass).set_queue_options(QueueOptions(True, True))
+    assert calls == []

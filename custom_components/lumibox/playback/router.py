@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 from homeassistant.core import HomeAssistant
 
 from ..const import ROUTE_MUSIC_ASSISTANT, ROUTE_SONOS
-from ..library import MediaRef
+from ..library import MediaRef, QueueOptions
 from . import PlaybackBackend, PlayerError, PlayerSnapshot
 from .music_assistant import MusicAssistantBackend
 from .sonos import SonosBackend
@@ -96,6 +96,13 @@ class MediaRouter:
         inner = token if sep and key == backend.key else None
         await backend.play(media, inner)
         self._active = backend
+
+    async def set_queue_options(
+        self, options: QueueOptions, media: MediaRef | None = None
+    ) -> None:
+        """Optionen auf dem Weg der Figur ``media``, sonst auf dem aktuellen Weg setzen."""
+        backend = self._select(media) if media is not None else self._current()
+        await backend.set_queue_options(options)
 
     async def _cap_volume(self, backend: PlaybackBackend) -> None:
         """Lautstärke des gewählten Wegs vor dem Start auf das Limit begrenzen."""

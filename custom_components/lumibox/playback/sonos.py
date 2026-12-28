@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from ..const import SOURCE_SPOTIFY
-from ..library import MediaRef
+from ..library import MediaRef, QueueOptions
 from . import PlayerError, PlayerSnapshot
 from .ha_media_player import HaMediaPlayerBackend
 
@@ -40,6 +40,9 @@ class SonosBackend(HaMediaPlayerBackend):
         await self._call("media_player", "play_media", {**data, "enqueue": "add"})
         # Token ist die 1-basierte Position des Attributs, `sonos.play_queue` zählt ab 0.
         await self._call("sonos", "play_queue", {"queue_position": position - 1})
+
+    async def set_queue_options(self, options: QueueOptions) -> None:
+        """Sonos kennt weder Auto-Wiedergabe noch Überblenden von Music Assistant."""
 
 
 def _parse_position(token: str | None) -> int | None:

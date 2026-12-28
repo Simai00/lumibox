@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 
-from custom_components.lumibox.library import MediaRef
+from custom_components.lumibox.library import MediaRef, QueueOptions
 from custom_components.lumibox.playback import PlayerError, PlayerSnapshot
 
 
@@ -161,6 +161,10 @@ class FakeBackend:
         self._check()
         self.calls.append(("set_volume", volume))
         self.volume = volume
+
+    async def set_queue_options(self, options: QueueOptions) -> None:
+        self._check()
+        self.calls.append(("queue", options.autoplay, options.crossfade))
 
 
 class FakeLed:
